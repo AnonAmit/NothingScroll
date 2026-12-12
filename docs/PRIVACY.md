@@ -1,0 +1,17 @@
+# NothingScroll privacy policy
+
+NothingScroll works locally without an account, internet permission, ads, tracking or a backend. NothingScroll does not upload or sell data.
+
+## Accessibility access
+
+Only enable the Android accessibility service if you are comfortable with the access described here. Android permits the service to observe interface events, read displayed control information including potentially private text, press Back and draw accessibility overlays. NothingScroll uses these capabilities to recognize short video interfaces in selected apps and to perform the configured action.
+
+The service checks foreground package and window information. When a mask or shield is visible, window changes from other apps can trigger cleanup. The service checks ownership before walking a tree. It discards password fields, sensitive nodes flagged by Android and unsafe windows. It processes limited labels, IDs, positions and other properties temporarily in memory. The browser detector can examine a displayed address. Some apps may expose sensitive information without marking it. A user should leave those apps unselected.
+
+NothingScroll does not capture screenshots, record video or audio, save messages, passwords, page addresses, accessibility trees or screen text, or transmit them to a developer. Device authentication is handled by Android. The app does not receive biometric templates or unlock codes.
+
+## Local storage and control
+
+The app stores protection settings, app selections, user-entered rule patterns, schedules and bypass deadlines in private app storage. Use only public control labels in custom rules. It stores counts by calendar day and package. These aggregates can reveal which apps were involved on a given day. Time saved is an estimate derived from counts. There is no usage history service.
+
+Records are retained until cleared. Clear counts from Settings, delete individual rules under Apps or delete all app data in Android Settings. Backups and device transfer of app data are disabled in the manifest and extraction rules. You can revoke access or uninstall at any time. This policy covers the app, not Android system diagnostics or services provided by the device manufacturer.

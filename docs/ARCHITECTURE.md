@@ -1,0 +1,32 @@
+# Architecture
+
+Two Gradle projects keep Android IPC separate from deterministic rules. The source directories under core, detectors, features and design-system are wired explicitly in the module build files.
+
+| Area | Responsibilities |
+|---|---|
+| :core, common | Immutable policy, schedule arithmetic, strict-change decision, reports |
+| :core, detection | Screen model, geometry, viewer predicates, registry, action and event guards, session lifecycle |
+| :core, detectors | Package-specific detector objects, exact browser routes and custom rule matching |
+| :app, accessibility | Android binding, active-window checks, bounded node traversal, verification and cancellation |
+| :app, blocking | Accessibility windows and Quick Settings tile |
+| :app, database and security | Room DAO, DataStore policy and Android biometric or credential prompt |
+| :app, features and design-system | Compose tabs, onboarding, controls, dialogs and theme |
+
+## State flow
+
+Hilt injects the Room DAO and DataStore wrapper into the service and a lifecycle-owned ViewModel. The tile shares the same store. The ViewModel exposes flows of immutable settings and counts. Compose collects them with lifecycle awareness and sends change functions to DataStore. Its edit transaction applies changes to the latest state. Strict mode checks reductions in protection before committing. Pending operations expire with the UI or a changed policy. A pause deadline is computed at confirmation time.
+
+DataStore holds a versioned configuration value. Invalid serialized policies fail closed for inspection and return the user to setup. Room holds one row per local epoch day and package with a composite primary key. Counting uses insert-or-increment in one transaction. No row is created for a failed or unconfirmed exit. Reports compute today, last seven calendar days, current month, all-time package totals, consecutive days with recorded blocks through today, and a two-minute-per-block estimate. They cannot determine how much time the service was actually enabled.
+
+## Accessibility path
+
+1. The system binds the service only after the device owner enables it. Consent, master state, current schedule and bypass restrict the inspection session. Package event filters narrow normal operation. During an overlay, broader window notifications allow immediate cleanup on departure. Other packages' event text is never used.
+2. A monotonic event gate ignores duplicates. Android coalesces events with an 80 ms notification timeout. A 120 ms delay and a single trailing scan bound repeated work. App changes, configuration changes, screen-off, interruption, unbinding and destruction cancel work and remove the overlay.
+3. A worker checks keyguard and window conditions. It requires a single focused active application window, no input method and matching package and window IDs. It rejects incomplete or sensitive traversals and limits depth to 32, nodes to 320, children per node to 120 and labels to 160 or 120 characters. Framework nodes are released on older Android versions. No tree is written to disk.
+4. Detectors work on short-lived values. A normal native feed needs a sizeable scrolling region and three distinct action controls in a side column. A selected tab scores 98, an isolated heading 89, and a safe navigation mask 96. Normal and high thresholds are 85 and 95. Scores are deterministic rule weights, not calibrated probabilities. Each new detector implements Detector or specializes FeedDetector. Register it in Detection.kt, declare package visibility for installation checks and add positive and negative fixtures.
+5. The service rechecks foreground ownership before acting. Auto exit sends one Back, waits 500 ms and checks the same package. The guard imposes a 1.8 second cooldown and requires stable ordinary content to rearm. The shield is non-focusable and includes a user-initiated Return. A mask requires an exact tab label, two distinct navigation peers, a plausible density-adjusted size and no overlapping clickable controls. Windows begin transparent and non-touchable. A layout check rejects mismatched coordinates before enabling touch.
+6. Android 10+ schedules are evaluated in local civil time. One-shot coroutine deadlines cover bypass, period boundaries, midnight and timezone offset changes. User-present and clock broadcasts re-evaluate state. Each scan checks the live time as well. During deep sleep or process death restoration may wait for wake-up or rebinding. No continuous polling loop, exact alarm, foreground notification or periodic WorkManager job is required.
+
+## Practical limits
+
+Back is a global action. Android offers no atomic combination of a window ownership test and navigation. Switching apps in that interval is a residual risk. A successful API return alone does not prove the feed closed. Exact mask placement, node descriptions and selection states depend on the app and device. Suppression of uncertain screens deliberately trades coverage for fewer accidental interruptions.

@@ -1,0 +1,30 @@
+name: Android checks
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+      - name: Install Android platform and build tools
+        run: sdkmanager "platforms;android-37.0" "build-tools;37.0.0"
+      - name: Run JVM and Compose tests
+        run: ./gradlew --no-daemon :core:test :app:testDebugUnitTest
+      - name: Check lint and assemble debug APK
+        run: ./gradlew --no-daemon :app:lintDebug :app:assembleDebug

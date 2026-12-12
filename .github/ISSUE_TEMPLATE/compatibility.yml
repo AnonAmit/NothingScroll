@@ -1,0 +1,62 @@
+name: App compatibility
+description: Report a missed short video feed, unintended block or overlay problem.
+title: "[Compatibility] "
+body:
+  - type: markdown
+    attributes:
+      value: |
+        This report is public. Use generic descriptions. Leave out screen captures, logs, accessibility trees, messages, usernames, account details and private URLs.
+  - type: dropdown
+    id: symptom
+    attributes:
+      label: What happened?
+      options:
+        - A feed stayed open
+        - A normal screen was blocked
+        - A mask or shield was misplaced
+        - An action repeated
+        - Something else
+    validations:
+      required: true
+  - type: input
+    id: app
+    attributes:
+      label: Target app and version
+      placeholder: "App name and version from App info"
+    validations:
+      required: true
+  - type: input
+    id: platform
+    attributes:
+      label: Android version, app language and orientation
+      placeholder: "Android 15, English, portrait"
+    validations:
+      required: true
+  - type: input
+    id: build
+    attributes:
+      label: NothingScroll version and build
+      placeholder: "0.1.0 QA"
+    validations:
+      required: true
+  - type: dropdown
+    id: mode
+    attributes:
+      label: Mode
+      options: [Auto exit, Hide, Shield]
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Reproduction steps
+      description: Describe the path through the app and any relevant high confidence, custom rule or schedule settings. Omit private content.
+    validations:
+      required: true
+  - type: textarea
+    id: result
+    attributes:
+      label: Expected and observed behavior
+      description: Mention whether a normal search, post or video was affected.
+    validations:
+      required: true

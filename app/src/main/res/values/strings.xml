@@ -1,0 +1,9 @@
+<resources>
+    <string name="app_name">NothingScroll</string>
+    <string name="service_description">Reads visible controls in selected apps to recognize short video feeds. Can go Back or cover a control or feed. Processing stays on this device. Turn off here at any time.</string>
+    <style name="AppTheme" parent="android:style/Theme.Material.NoActionBar">
+        <item name="android:windowBackground">#000000</item>
+        <item name="android:colorAccent">#FF3333</item>
+        <item name="android:fontFamily">sans</item>
+    </style>
+</resources>

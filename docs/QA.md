@@ -1,0 +1,64 @@
+# Validation and profiling
+
+## Final build results
+
+| Check | Result | Scope |
+|---|---|---|
+| JVM | 16 passed | Final detection and policy source with synthetic fixtures |
+| Robolectric API 35 | 4 passed | UI, DataStore, Room and first-run preview capture |
+| Android 10 emulator | 3 passed | Same three test methods on an earlier debug build |
+| Android lint | 0 errors, 18 warnings | 17 version notices and one accessibility attribute used from API 31 onward |
+| Debug and release APK | Verified | Android signatures, alignment, SDK versions, service permissions and no internet permission |
+| QA App Bundle | Verified | Test certificate, JAR signature, bundletool validation and unchanged Gradle payload |
+| Target apps | No verified versions | None installed on the emulator |
+
+The final build uses AndroidX TileServiceCompat to open the app and LocalActivity for authentication and status bar integration. Overlay callbacks retain window metadata without retaining the node list. The full build and host suites passed after these changes.
+
+## Environment
+
+The build environment used Linux x86-64, JDK 21, Gradle 8.14.3, Kotlin 2.2.21, Android SDK platform 37.0 and Build Tools 37.0.0. Android Gradle Plugin 8.13.2 warns that it was tested through compile SDK 36.1. The warning is visible and the target remains 37. Upgrade to a validated toolchain before a production rollout.
+
+The Android test environment is an API 29 x86 AOSP emulator running without KVM. No physical Android device or installed target app was available. This environment does not represent user-device performance.
+
+## Automated checks
+
+Run `./gradlew :core:test` for synthetic positive and negative screens, per-package gating, allowlists, rules, browser route validation, mask geometry, duplicate suppression, navigation cooldowns, overnight schedules, bypass boundaries, strict-mode changes, aggregate statistics and session restart/revocation. Sixteen JVM tests passed during development.
+
+One host run alternated positive and negative 108-element synthetic screens for 5,000 calls after 1,000 warm-ups. The median classifier call was 56,936 ns and the 95th percentile was 183,403 ns. The test thread consumed 382,618,328 ns of CPU across the timed sample, including assertions and measurement overhead. This is a single JVM sample under concurrent load. It does not include IPC, node inspection, event coalescing, Back or drawing.
+
+Android tests are in app/src/androidTest. They cover in-memory Room insert, increment and clear, policy round trip through DataStore, malformed input recovery, onboarding and four-tab navigation. Run `./gradlew :app:connectedDebugAndroidTest` on a disposable unlocked device.
+
+## Physical device release gates
+
+1. Use a non-personal test account and pinned target versions. Execute the matrix in COMPATIBILITY.md on API 29 and current releases. Test portrait, landscape, large text, light and dark themes, tablets, split windows, keyboards, lock and unlock, system settings, reboot and service interruptions. Validate custom rules against a controlled app with known accessible nodes.
+2. Compare equal-duration runs with protection disabled and enabled. Keep brightness, thermal state, app versions, scroll scripts and network conditions matched. Separate idle screen-off, ordinary app use, active viewer and repeated switching workloads. Repeat after warm-up.
+3. Record the process CPU time and PSS using Android Studio Profiler, Perfetto and `adb shell dumpsys meminfo dev.nothingscroll`. Compare snapshots and retained memory after 100 window changes and rotations. Confirm no attached overlays remain on unrelated apps.
+4. Use Android battery statistics or a calibrated power monitor for matched screen-off and screen-on runs. Inspect wakeups and thermal throttling. Emulator energy estimates cannot establish phone battery impact.
+5. In a diagnostic build instrument elapsed real time at event receipt, completed traversal, decision, overlay attachment or Back and verification. Collect only anonymous duration histograms. Report median and p95 separately for misses and hits. Retain no text or screen captures.
+6. Review merged permissions, exported components, backups, release shrinking, signatures, restricted settings and Play policy before publishing. Verify key ownership and updates on a clean device.
+
+No physical-device battery result, sustained service CPU or memory result, end-to-end detection latency, or third-party accuracy claim is available.
+
+## Android 10 diagnostic snapshot
+
+A development debug build and test APK installed on the API 29 emulator. A single Android top sample during test process startup showed 29.0% CPU for dev.nothingscroll on a two-vCPU guest, with VmRSS 110,160 kB reported by procfs. This includes the instrumentation runner and startup work. It is neither a peak bound nor an estimate of idle or continuous protection cost. A separate dumpsys meminfo request timed out. The software emulator experienced a system process restart and slow framework calls. Use physical devices for product performance decisions.
+
+The packaged debug APK was inspected with aapt2 and apksigner. The manifest reports minimum API 29 and target 37. It contains USE_BIOMETRIC, USE_FINGERPRINT and a private AndroidX receiver permission. The two services have BIND_ACCESSIBILITY_SERVICE and BIND_QUICK_SETTINGS_TILE guards. The debug APK verified with APK Signature Scheme v2.
+
+## Release checks
+
+The Gradle release build ran R8 and the release lint gate. Both APKs were checked for version, permissions, binding guards, signature and ZIP alignment including 16 KiB native library alignment. The QA bundle was signed using the local Android test identity. A second JDK signing pass with that same identity placed the signature manifest first for streaming JAR readers. The payload outside META-INF was compared byte for byte against the Gradle bundle. Bundletool 1.18.1 validated the result. A self-signed, untimestamped test certificate is expected here. Keep the test signing key private and do not submit these builds to app stores.
+
+Use `ANDROID_SERIAL=<device> ./tests/device-check.sh` for a read-only version and process snapshot. No automated check installs third-party apps or enables accessibility access.
+
+## Integration results
+
+All three Android test methods passed on the API 29 development debug install. The AndroidJUnitRunner reported 3 tests in 276.689 seconds. The two storage tests and the Compose onboarding and four-tab navigation test also passed under Robolectric API 35 with the final source. The emulator's Quickstep launcher displayed a non-responsive dialog during the run. The system was allowed to wait. The runner completed successfully. Robolectric printed an invalid resource ID diagnostic without failing the UI test.
+
+The emulator used an intermediate debug build. After its installation, the Chrome package exception, inspection-session gating, window cleanup, status and sensitive-activity filtering were updated. The packaged builds were compiled from the updated source. The connected tests did not activate Accessibility, visit another app's viewer, exercise system Back or prove overlay placement. The 16 JVM tests cover the pure decision logic. Real application testing and a device run of the final optimized binary remain outstanding.
+
+After a signed build, run `./tests/verify-build.sh` with the JDK tools on PATH and ANDROID_HOME configured. This checks both signatures, alignment, the expected SDK levels, service guards, disabled backup, the permission allowlist and the AAB archive and signature. It does not replace Play Console or bundletool validation.
+
+## Preview images
+
+An additional host-only Compose test renders onboarding, the permission-required dashboard, app configuration, empty analytics and default settings. The four Robolectric checks include this capture test. Phone frames are illustrative. No target apps or accessibility permissions were present during these captures.
