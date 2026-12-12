@@ -23,7 +23,8 @@ jobs:
           distribution: temurin
           java-version: '21'
       - name: Install Android platform and build tools
-        run: sdkmanager "platforms;android-37.0" "build-tools;37.0.0"
+        run: |
+          "${ANDROID_HOME}/cmdline-tools/latest/bin/sdkmanager" "platforms;android-37.0" "build-tools;37.0.0"
       - name: Run JVM and Compose tests
         run: ./gradlew --no-daemon :core:test :app:testDebugUnitTest
       - name: Check lint and assemble debug APK
