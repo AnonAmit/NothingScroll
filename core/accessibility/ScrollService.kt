@@ -28,6 +28,9 @@ class ScrollService : AccessibilityService() {
     private val gate = EventGate()
     private val shelf = ShortsShelf()
     private var afterTap: Job? = null
+    private var settle: Job? = null
+    private var waiting = false
+    private var urgent = false
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate +
         CoroutineExceptionHandler { _, _ ->
             reset()
@@ -113,11 +116,12 @@ class ScrollService : AccessibilityService() {
             if (overlayEvents && activity != event.className?.toString()) clearOverlay()
             activity = event.className?.toString().orEmpty()
         }
+        val now = SystemClock.elapsedRealtime()
         if (event.eventType == AccessibilityEvent.TYPE_VIEW_CLICKED) {
             if (pkg != YouTube.pkg && pkg != Instagram.pkg && pkg != Facebook.pkg) return
             if (pkg == YouTube.pkg) {
                 val box = if (shelf.watching(event.windowId)) inspector.youtubeTap(event) else null
-                shelf.tap(event.windowId, box, SystemClock.elapsedRealtime())
+                shelf.tap(event.windowId, box, now)
             }
             // A click can precede the player tree, with no later content event.
             afterTap?.cancel()
@@ -125,28 +129,58 @@ class ScrollService : AccessibilityService() {
                 delay(650)
                 requestScan()
             }
-        } else if (event.eventType == AccessibilityEvent.TYPE_VIEW_SCROLLED) {
-            shelf.forgetBounds()
-            // Never leave covers at the old positions as Home moves.
-            if (overlay.coversShelf) clearOverlay()
+            if (pkg == YouTube.pkg && shelf.recentlyTapped(now)) {
+                refreshShelf()
+                return
+            }
+        } else if (event.eventType == AccessibilityEvent.TYPE_VIEW_SCROLLED && pkg == YouTube.pkg &&
+            shelf.scroll(event.windowId, event.scrollDeltaY, now)) {
+            // A duplicate can still be the last scroll event. Keep the current
+            // windows until we have fresh bounds, and always check the final frame.
+            refreshShelf()
+            return
         }
         val key = (event.windowId.toLong() shl 32) xor event.eventType.toLong() xor
             (event.contentChangeTypes.toLong() shl 16)
         if (gate.accept(key, SystemClock.elapsedRealtime())) requestScan()
     }
 
-    // One traversal at a time. At most one trailing scan even during continuous scroll.
-    private fun requestScan() {
+    private fun refreshShelf() {
+        requestScan(fast = true)
+        settle?.cancel()
+        settle = scope.launch {
+            delay(100)
+            requestScan(fast = true)
+            delay(240)
+            requestScan(fast = true)
+        }
+    }
+
+    // Interrupt the regular debounce, never an in-progress traversal. Bursts
+    // collapse into a single trailing read instead of starving the first read.
+    private fun requestScan(fast: Boolean = false) {
         if (targets.isEmpty()) return
-        if (scan?.isActive == true) { dirty = true; return }
+        if (scan?.isActive == true) {
+            if (fast && waiting) scan?.cancel()
+            else {
+                dirty = true
+                urgent = urgent || fast
+                return
+            }
+        }
+        urgent = fast
         scan = scope.launch {
             do {
                 dirty = false
-                delay(120)
+                waiting = !urgent
+                urgent = false
+                delay(if (waiting) 120 else 16)
+                waiting = false
                 if (!policy.active(ZonedDateTime.now())) { configure(policy); return@launch }
                 val snapshot = read()
                 if (snapshot != null) evaluate(snapshot) else {
-                    shelf.forgetBounds()
+                    // Unknown, private and unfocused windows never retain overlays.
+                    shelf.missing(SystemClock.elapsedRealtime())
                     clearOverlay()
                 }
             } while (dirty)
@@ -157,19 +191,18 @@ class ScrollService : AccessibilityService() {
         val allowed = targets
         val current = activity
         val snapshot = withContext(Dispatchers.Default) { inspector.read(allowed, current) } ?: return null
-        return if (snapshot.pkg == YouTube.pkg && shelf.recentlyTapped(SystemClock.elapsedRealtime())) {
-            snapshot.copy(fromShortsShelf = true)
-        } else snapshot
+        return shelf.resolve(snapshot, SystemClock.elapsedRealtime())
     }
 
     private fun evaluate(screen: Screen) {
         foreground = screen.pkg
         val detected = engine.inspect(screen, policy)
         if (screen.pkg == YouTube.pkg) {
+            val now = SystemClock.elapsedRealtime()
             when (detected?.action) {
-                null -> shelf.observe(screen)
-                Mode.HIDE -> shelf.observe(screen, detected.cards)
-                else -> shelf.forgetBounds()
+                null -> shelf.observe(screen, now = now)
+                Mode.HIDE -> shelf.observe(screen, detected.cards, now)
+                else -> if (screen.fromShortsShelf) shelf.opened(now) else shelf.forgetBounds()
             }
         }
         if (detected == null) {
@@ -181,7 +214,7 @@ class ScrollService : AccessibilityService() {
         if (!current(screen)) { clearOverlay(); return }
         val hit = if (detected.action == Mode.EXIT) {
             when (guard.exitStep(screen.pkg, SystemClock.elapsedRealtime(), verify?.isActive == true)) {
-                ActionGuard.ExitStep.WAIT -> return
+                ActionGuard.ExitStep.WAIT -> if (!screen.fromShortsShelf) return
                 ActionGuard.ExitStep.BACK -> {
                     clearOverlay()
                     if (back(screen.pkg, count = true)) return
@@ -223,12 +256,12 @@ class ScrollService : AccessibilityService() {
                         if (live.pkg != YouTube.pkg || live.windowId != target.windowId ||
                             !current(live) || engine.inspect(live, policy) != hit) return@launch
                         if (inspector.scrollHome(live, hit.cards, forward)) {
-                            shelf.forgetBounds()
-                            clearOverlay()
+                            shelf.scroll(live.windowId, 0, SystemClock.elapsedRealtime())
+                            refreshShelf()
                         } else {
                             Connection.warning.value = "Home scrolling unavailable. Swipe outside the Shorts cards."
+                            requestScan()
                         }
-                        requestScan()
                     }
                 }
             },
@@ -266,7 +299,8 @@ class ScrollService : AccessibilityService() {
             val after = read()
             if (after != null && after.pkg == pkg &&
                 engine.inspect(after, policy)?.action.let { it == null || it == Mode.HIDE }) {
-                shelf.reset()
+                shelf.returned()
+                if (after.pkg == YouTube.pkg && current(after)) evaluate(after)
                 guard.ordinaryScreen(SystemClock.elapsedRealtime())
                 if (count) record(pkg)
                 delay(700)
@@ -304,6 +338,9 @@ class ScrollService : AccessibilityService() {
         failedOverlay = null
         homeSwipe?.cancel()
         afterTap?.cancel()
+        settle?.cancel()
+        waiting = false
+        urgent = false
         shelf.reset()
         scan?.cancel()
         verify?.cancel()

@@ -13,7 +13,7 @@ data class Element(
     val box: Box, val text: String = "", val description: String = "", val id: String = "",
     val clickable: Boolean = false, val selected: Boolean = false, val scrollable: Boolean = false,
     val parent: Int = -1, val role: String = "", val editable: Boolean = false,
-    val verticalPaging: Boolean = false, val indexInParent: Int = -1
+    val verticalPaging: Boolean = false, val indexInParent: Int = -1, val nodeKey: Int? = null
 ) {
     fun labels() = sequenceOf(description, text).filter { it.isNotBlank() }.map { it.trim().lowercase() }
 }
@@ -21,7 +21,8 @@ data class Element(
 data class Screen(
     val pkg: String, val frame: Box, val density: Float, val nodes: List<Element>,
     val sensitive: Boolean = false, val windowId: Int = 0, val activity: String = "",
-    val fromShortsShelf: Boolean = false, val hasReplyField: Boolean = false
+    val fromShortsShelf: Boolean = false, val hasReplyField: Boolean = false,
+    val verifiedShorts: List<Box>? = null
 )
 
 data class Hit(val confidence: Int, val reason: String, val action: Mode, val mask: Box? = null,

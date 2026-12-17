@@ -4,8 +4,9 @@
 |---|---|
 | Permission required | Verify the service in Android Accessibility, return to NothingScroll and wait for Android to bind. Some work profiles, parental controls or restricted installations do not allow this permission. Respect those controls. |
 | Protection paused | Check the master switch, selected installed apps, custom rules, allowlist, pause expiry, local clock, selected days and schedule. A device restart may require unlocking before Android restores access. |
-| Shared clip closes immediately | In v0.1.2 choose **One clip** for the app that opens the video. Check individual mode overrides and custom rules. In Hide and Auto exit modes a detected shared clip still closes. |
+| Shared clip closes immediately | In v0.1.2 and later, choose **One clip** for the app that opens the video. Check individual mode overrides and custom rules. In Hide and Auto exit modes a detected shared clip still closes. |
 | No One clip badge | Verify the app, mode, master switch, Accessibility connection and schedule. A video inside another app or private window may be skipped. See the [phone checklist](releases/v0.1.2.md). |
+| Cards open after a fast swipe | Try the [v0.1.3 scroll checks](releases/v0.1.3.md) in portrait. Confirm that the Shorts heading and both cards have appeared together at least once. Incomplete accessibility information can still prevent recognition. |
 | Cannot scroll Home over a cover | Begin a swipe on an uncovered part of Home if the app does not expose a Home list scroll action. |
 | Home Shorts or a shared Reel opens | Check the installed version, enable the individual app and confirm the actual viewer opened in YouTube, Instagram or Facebook. A Home grid and chat previews remain visible. See the [direct entry checklist](releases/v0.1.1.md). |
 | No block | The target may hide its active tab, labels, URL, selection, action rail, window or viewer bounds. A keyboard, sensitive input, overlay, multiple windows or incomplete tree can also prevent detection. High confidence suppresses heading-only evidence. Test an ordinary screen before changing a rule. |

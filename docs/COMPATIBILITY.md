@@ -20,7 +20,7 @@ Native viewer detection generally requires three separate vertically arranged co
 
 ## One clip and YouTube Home
 
-[One clip](releases/v0.1.2.md) uses the existing built-in viewer rules. The user can watch a detected clip while touch scrolling and player taps are locked. It cannot control app-driven autoplay. On YouTube Home a recognized Shorts title must be followed by a matching pair of portrait cards before a cover can appear. The second pair can be partly visible above navigation. This depends on accessible controls, with no screen capture or OCR.
+[One clip](releases/v0.1.2.md) uses the existing built-in viewer rules. The user can watch a detected clip while touch scrolling and player taps are locked. It cannot control app-driven autoplay. On YouTube Home a recognized Shorts title must be followed by a matching pair of portrait cards before a cover can appear. The second pair can be partly visible above navigation. [Version 0.1.3](releases/v0.1.3.md) can continue tracking previously verified pairs within the same window when the heading scrolls out of view. This depends on accessible controls, with no screen capture or OCR.
 
 ## Promote a version only after testing
 

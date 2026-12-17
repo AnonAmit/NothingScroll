@@ -28,7 +28,7 @@ private fun String.control(): Control? {
     val raw = thousandsSeparator.replace(this, "").substringBefore(',').substringBefore('\n')
         .trim().removeSuffix(" button")
     val label = countedAction.matchEntire(raw)?.groupValues?.get(1)
-        ?: actionCount.matchEntire(raw)?.groupValues?.get(1) ?: raw
+        ?: actionCount.matchEntire(raw)?.groupValues?.get(1) ?: raw.removePrefix("i ")
     return when {
         label in likes || label.startsWith("like this video along with ") -> Control.LIKE
         label in dislikes -> Control.DISLIKE

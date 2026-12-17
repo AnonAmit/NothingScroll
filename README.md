@@ -11,9 +11,9 @@ NothingScroll is an offline Android app for people who want to skip **YouTube Sh
 > [!IMPORTANT]
 > **Experimental preview.** No third-party app version has passed device validation yet. Interface changes can cause missed feeds or unintended exits. These downloads use a test certificate. If Google Play Protect blocks an installation, keep it enabled and stop.
 
-## Testing v0.1.2
+## Testing v0.1.3
 
-Select **Apps → Configure → One clip** to watch a shared Reel or Short with touchscreen scrolling locked. A visible Back button lets you leave. The lock also intercepts player taps. It applies to any recognized viewer in the selected app. On YouTube Home, Hide and One clip cover recognized Shorts cards while leaving regular videos accessible. [Setup and device checks](docs/releases/v0.1.2.md) describe the limits. Use the v0.1.2 test build or build this source. The public v0.1.0 files linked below predate these changes.
+Select **Apps → Configure → One clip** to watch a shared Reel or Short with touchscreen scrolling locked. A visible Back button lets you leave. The lock also intercepts player taps. It applies to any recognized viewer in the selected app. On YouTube Home, Hide and One clip track recognized Shorts cards when the heading scrolls offscreen. See the [fast tap test and limits](docs/releases/v0.1.3.md). Use the v0.1.3 test build or build this source. The public v0.1.0 files linked below predate these changes.
 
 ## Inside the app
 

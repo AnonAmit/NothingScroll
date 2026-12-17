@@ -15,7 +15,7 @@ Use a dedicated test device with Android 10 or newer. The v0.1.0 APKs use a test
 
 ## Actions
 
-For v0.1.2, see the [One clip setup and test guide](releases/v0.1.2.md). The original v0.1.0 downloads do not have this option.
+See the [One clip setup guide](releases/v0.1.2.md) and the [v0.1.3 Home scroll test](releases/v0.1.3.md). The original v0.1.0 downloads do not have this option.
 
 - **Auto exit** issues at most one automatic Back per recognized episode. A second inspection checks for a return to an ordinary screen in the same app. Unconfirmed exits do not count.
 - **One clip** leaves a recognized viewer visible and blocks touch input with a labelled overlay. Use the overlay Back button to return. This mode applies to all recognized viewers in a selected app, including shared links. Player taps are locked too.

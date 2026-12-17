@@ -70,7 +70,7 @@ internal class ClipLock(context: Context, onBack: () -> Unit, private val onSwip
 
 /** A shelf gesture can only request a single scroll of the underlying Home list. */
 @SuppressLint("ViewConstructor", "AppCompatCustomView")
-internal class ShelfCover(context: Context, onTap: () -> Unit, private val scroll: (Boolean) -> Unit) :
+internal class ShelfCover(context: Context, onTap: () -> Unit, var scroll: (Boolean) -> Unit) :
     TextView(context) {
     private val slop = ViewConfiguration.get(context).scaledTouchSlop
     private var startY = 0f

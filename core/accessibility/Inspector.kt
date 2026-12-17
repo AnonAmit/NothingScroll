@@ -110,7 +110,9 @@ class Inspector(private val service: AccessibilityService) {
                     else if (shelfTitle) "Shorts" else "",
                     if (readLabel || big) n.contentDescription?.take(120)?.toString().orEmpty() else "",
                     id, clickable, n.isSelected || n.isChecked, n.isScrollable, parent, role, n.isEditable,
-                    verticalPaging = big && n.actionList.any { it.id in verticalActions }, indexInParent = position)
+                    verticalPaging = big && n.actionList.any { it.id in verticalActions }, indexInParent = position,
+                    // Temporary node identity hint only. Never hash text or descriptions.
+                    nodeKey = if (pkg == YouTube.pkg && clickable) n.hashCode() else null)
                 for (i in 0 until n.childCount) {
                     val child = n.getChild(i) ?: return false
                     try { if (!visit(child, index, depth + 1, i)) return false } finally { child.release() }

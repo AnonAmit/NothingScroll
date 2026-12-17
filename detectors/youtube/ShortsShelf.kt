@@ -14,6 +14,7 @@ fun isShortsTitle(label: CharSequence?): Boolean =
  */
 fun Screen.shortsCards(): List<Box> {
     if (pkg != YouTube.pkg || sensitive || frame.height <= frame.width || density <= 0) return emptyList()
+    verifiedShorts?.let { return it }
     val heading = nodes.filter { node ->
         node.box.height in 1..(80 * density).toInt() && node.box.cy < frame.y + .78 * frame.height &&
             (isShortsTitle(node.text) || isShortsTitle(node.description))
@@ -52,62 +53,30 @@ fun Screen.shortsCards(): List<Box> {
         if (row > 0 && (abs(left.x - result[0].x) > tolerance ||
                 abs(right.x - result[1].x) > tolerance || minOf(left.y,right.y) < top)) break
         val visible = pair.map { it.copy(bottom = minOf(it.bottom, limit)) }
-        // Reject boundaries that cross other controls. Small controls fully inside
-        // a Short (e.g. its menu) are part of the card. Never cover the nav bar.
-        if (visible.any { card ->
-                !frame.contains(card) || nodes.any { node ->
-                    val b = node.box
-                    node.clickable && b !in pair && b.intersects(card) &&
-                        (!card.contains(b) || b.cy >= frame.bottom - frame.height * .10 &&
-                            b.width < frame.width * .32 && b.height <= 88 * density)
-                }
-            }) break
+        if (!safePair(pair, visible)) break
         result += visible
         top = maxOf(left.bottom,right.bottom)
     }
     return result
 }
 
-/** A brief origin hint if a tap reaches YouTube before a mask is attached. */
-class ShortsShelf {
-    private var window = -1
-    private var cards = emptyList<Box>()
-    private var tappedUntil = 0L
-
-    fun reset() {
-        window = -1
-        cards = emptyList()
-        tappedUntil = 0L
-    }
-
-    fun forgetBounds() { cards = emptyList() }
-
-    fun watching(id: Int) = window == id && cards.isNotEmpty()
-
-    fun tap(id: Int, box: Box?, now: Long) {
-        tappedUntil = if (watching(id) && box != null && cards.any {
-            it.contains(box) && box.width >= it.width * .6 && box.height >= it.height * .6
-        }) now + 1800 else 0
-        forgetBounds()
-    }
-
-    fun recentlyTapped(now: Long) = now < tappedUntil
-
-    fun observe(screen: Screen, regions: List<Box> = screen.shortsCards()) {
-        if (screen.pkg != YouTube.pkg || screen.sensitive) {
-            reset()
-            return
-        }
-        window = screen.windowId
-        cards = regions
+// Ignore controls entirely inside the card, but never cover adjacent controls or navigation.
+internal fun Screen.safePair(raw: List<Box>, visible: List<Box>): Boolean = visible.none { card ->
+    !frame.contains(card) || nodes.any { node ->
+        val b = node.box
+        node.clickable && b !in raw && b.intersects(card) &&
+            (!card.contains(b) || b.cy >= frame.bottom - frame.height * .10 &&
+                b.width < frame.width * .32 && b.height <= 88 * density)
     }
 }
+
+internal fun Box.coversCard(card: Box) = x == card.x && right == card.right && contains(card)
 
 /** Resolve only the scrollable Home ancestor containing this exact set of cards. */
 fun Screen.homeScrollPath(expected: List<Box>): List<Int>? {
     if (expected.isEmpty() || shortsCards() != expected) return null
     val first = expected.first()
-    val index = nodes.indexOfFirst { it.clickable && it.box == first }
+    val index = nodes.indexOfFirst { it.clickable && it.box.coversCard(first) }
     if (index < 0) return null
     var ancestor = nodes[index].parent
     while (ancestor >= 0) {

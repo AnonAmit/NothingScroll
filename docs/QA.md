@@ -1,5 +1,15 @@
 # Validation and profiling
 
+## v0.1.3 YouTube Home scroll and immediate tap
+
+All 36 core tests passed. Eight cover this change. The synthetic 578 × 1280 Home fixture starts with a heading and four portrait cards. A sweep checks actual mask rectangles against the visible area of each card across 234 positions in both directions. Separate checks cover a disappearing heading, a sticky toolbar, a partly visible row, a reverse swipe and the reappearance of the heading-free layout after Back.
+
+The tap tests include a card that moved, an Android click with a missing source and a player transition with no click event. A missing source or scroll alone cannot trigger navigation. Tests also exercise ordinary videos, unrelated grids, window changes, private screens, expired motion hints and incomplete lists.
+
+All 10 Android host tests passed on Robolectric API 35. ShelfWindowTest checks that the same card windows move in place, use the updated swipe handler and leave the stationary tab attached when the cards depart. It verifies the requested window positions and window reuse. It does not measure the timing of a device display or the system touch dispatcher.
+
+Use the [phone checklist](releases/v0.1.3.md) to reproduce the fast tap. No phone with YouTube was connected for this run. The fixture checks behavior against synthetic events and geometry. Device latency, energy use and compatibility with actual YouTube versions remain unmeasured.
+
 ## v0.1.2 Home and One clip
 
 All 28 core tests and 9 Robolectric API 35 checks passed. The [phone checklist](releases/v0.1.2.md) covers real-device validation. No live target app was available for this run.
