@@ -1,6 +1,12 @@
 # Validation and profiling
 
-## Final build results
+## v0.1.1 direct entry checks
+
+See the [test checklist](releases/v0.1.1.md) for phone validation. The additional Kotlin tests cover Home shelf taps, nested action labels, inactive navigation buttons, viewers opened from a message, conflicting ordinary screens and a single Back followed by Shield. They use synthetic elements and no private messages or screenshots.
+
+All 23 Kotlin tests and 5 Robolectric API 35 checks passed for v0.1.1. The new Android adapter test creates synthetic accessibility windows with nested controls, Android scroll actions and simulated reply inputs. It checks all three native package rules through the inspector and detection engine. It also checks package filtering, private fields, focused inputs and messaging activity exclusion. It does not measure detection rates, issue Back in another app or exercise actual links on a device.
+
+## v0.1.0 build results
 
 | Check | Result | Scope |
 |---|---|---|

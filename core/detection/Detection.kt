@@ -12,14 +12,16 @@ data class Box(val x: Int, val y: Int, val right: Int, val bottom: Int) {
 data class Element(
     val box: Box, val text: String = "", val description: String = "", val id: String = "",
     val clickable: Boolean = false, val selected: Boolean = false, val scrollable: Boolean = false,
-    val parent: Int = -1, val role: String = "", val editable: Boolean = false
+    val parent: Int = -1, val role: String = "", val editable: Boolean = false,
+    val verticalPaging: Boolean = false
 ) {
     fun labels() = sequenceOf(description, text).filter { it.isNotBlank() }.map { it.trim().lowercase() }
 }
 
 data class Screen(
     val pkg: String, val frame: Box, val density: Float, val nodes: List<Element>,
-    val sensitive: Boolean = false, val windowId: Int = 0, val activity: String = ""
+    val sensitive: Boolean = false, val windowId: Int = 0, val activity: String = "",
+    val fromShortsShelf: Boolean = false, val hasReplyField: Boolean = false
 )
 
 data class Hit(val confidence: Int, val reason: String, val action: Mode, val mask: Box? = null)
@@ -40,6 +42,12 @@ class Engine {
         val profile = policy.apps.getValue(screen.pkg)
         val threshold = if (profile.highConfidence) 95 else 85
         val mode = profile.mode ?: policy.mode
+        // Only a confirmed native viewer can act when a collapsed reply box is visible.
+        if (screen.hasReplyField) {
+            if (screen.pkg != Instagram.pkg && screen.pkg != Facebook.pkg) return null
+            return registry[screen.pkg]?.inspect(screen, mode)
+                ?.takeIf { it.confidence >= threshold && it.action != Mode.HIDE }
+        }
         val custom = policy.rules.asSequence().filter { it.pkg == screen.pkg }
             .mapNotNull { it.inspect(screen) }.firstOrNull { it.confidence >= threshold }
         return custom ?: registry[screen.pkg]?.inspect(screen, mode)?.takeIf { it.confidence >= threshold }

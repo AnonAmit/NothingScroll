@@ -25,6 +25,8 @@ class ScrollService : AccessibilityService() {
     private var failedWindow: Int? = null
     private val guard = ActionGuard()
     private val gate = EventGate()
+    private val shelf = ShortsShelf()
+    private var afterTap: Job? = null
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate +
         CoroutineExceptionHandler { _, _ ->
             reset()
@@ -110,6 +112,21 @@ class ScrollService : AccessibilityService() {
             if (overlayEvents && activity != event.className?.toString()) clearOverlay()
             activity = event.className?.toString().orEmpty()
         }
+        if (event.eventType == AccessibilityEvent.TYPE_VIEW_CLICKED) {
+            if (pkg != YouTube.pkg && pkg != Instagram.pkg && pkg != Facebook.pkg) return
+            if (pkg == YouTube.pkg) {
+                val box = if (shelf.watching(event.windowId)) inspector.youtubeTap(event) else null
+                shelf.tap(event.windowId, box, SystemClock.elapsedRealtime())
+            }
+            // A click can precede the player tree, with no later content event.
+            afterTap?.cancel()
+            afterTap = scope.launch {
+                delay(650)
+                requestScan()
+            }
+        } else if (event.eventType == AccessibilityEvent.TYPE_VIEW_SCROLLED) {
+            shelf.forgetBounds()
+        }
         val key = (event.windowId.toLong() shl 32) xor event.eventType.toLong() xor
             (event.contentChangeTypes.toLong() shl 16)
         if (gate.accept(key, SystemClock.elapsedRealtime())) requestScan()
@@ -125,7 +142,10 @@ class ScrollService : AccessibilityService() {
                 delay(120)
                 if (!policy.active(ZonedDateTime.now())) { configure(policy); return@launch }
                 val snapshot = read()
-                if (snapshot != null) evaluate(snapshot) else clearOverlay()
+                if (snapshot != null) evaluate(snapshot) else {
+                    shelf.forgetBounds()
+                    clearOverlay()
+                }
             } while (dirty)
         }
     }
@@ -133,24 +153,37 @@ class ScrollService : AccessibilityService() {
     private suspend fun read(): Screen? {
         val allowed = targets
         val current = activity
-        return withContext(Dispatchers.Default) { inspector.read(allowed, current) }
+        val snapshot = withContext(Dispatchers.Default) { inspector.read(allowed, current) } ?: return null
+        return if (snapshot.pkg == YouTube.pkg && shelf.recentlyTapped(SystemClock.elapsedRealtime())) {
+            snapshot.copy(fromShortsShelf = true)
+        } else snapshot
     }
 
     private fun evaluate(screen: Screen) {
         foreground = screen.pkg
-        val hit = engine.inspect(screen, policy)
-        if (hit == null) {
+        val detected = engine.inspect(screen, policy)
+        if (screen.pkg == YouTube.pkg) {
+            if (detected == null || detected.action == Mode.HIDE) shelf.observe(screen) else shelf.forgetBounds()
+        }
+        if (detected == null) {
             clearOverlay()
             guard.ordinaryScreen(SystemClock.elapsedRealtime())
             failedWindow = null
             return
         }
         if (!current(screen)) { clearOverlay(); return }
-        if (hit.action == Mode.EXIT) {
-            clearOverlay()
-            if (guard.claim(screen.pkg, SystemClock.elapsedRealtime())) back(screen.pkg, count = true)
-            return
-        }
+        val hit = if (detected.action == Mode.EXIT) {
+            when (guard.exitStep(screen.pkg, SystemClock.elapsedRealtime(), verify?.isActive == true)) {
+                ActionGuard.ExitStep.WAIT -> return
+                ActionGuard.ExitStep.BACK -> {
+                    clearOverlay()
+                    if (back(screen.pkg, count = true)) return
+                    if (!current(screen)) return
+                }
+                ActionGuard.ExitStep.SHIELD -> Unit
+            }
+            detected.copy(action = Mode.SHIELD)
+        } else detected
         if (failedWindow == screen.windowId) return
         if (hit.action == Mode.HIDE) guard.ordinaryScreen(SystemClock.elapsedRealtime())
         if (!overlayEvents) {
@@ -199,10 +232,10 @@ class ScrollService : AccessibilityService() {
         }
     }
 
-    private fun back(pkg: String, count: Boolean) {
+    private fun back(pkg: String, count: Boolean): Boolean {
         if (!performGlobalAction(GLOBAL_ACTION_BACK)) {
             Connection.warning.value = "Android declined Back. Navigate manually."
-            return
+            return false
         }
         verify?.cancel()
         verify = scope.launch {
@@ -210,14 +243,17 @@ class ScrollService : AccessibilityService() {
             val after = read()
             if (after != null && after.pkg == pkg &&
                 engine.inspect(after, policy)?.action.let { it == null || it == Mode.HIDE }) {
+                shelf.reset()
                 guard.ordinaryScreen(SystemClock.elapsedRealtime())
                 if (count) record(pkg)
                 delay(700)
-                requestScan()
             } else if (after?.pkg == pkg) {
                 Connection.warning.value = "Exit unconfirmed. No repeat Back will be sent."
             }
+            // Reinspect current bounds. A persistent viewer gets a shield, never a second Back.
+            requestScan()
         }
+        return true
     }
 
     @Suppress("DEPRECATION")
@@ -243,6 +279,8 @@ class ScrollService : AccessibilityService() {
     private fun reset() {
         clearOverlay()
         failedWindow = null
+        afterTap?.cancel()
+        shelf.reset()
         scan?.cancel()
         verify?.cancel()
         dirty = false

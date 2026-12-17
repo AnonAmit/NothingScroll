@@ -29,7 +29,7 @@ fun Screen.navigation(labels: Set<String>): Element? {
     }.singleOrNull()
 }
 
-private val actions = listOf(
+internal val actions = listOf(
     setOf("like","likes","unlike","me gusta","j’aime","gefällt mir","curtir","upvote","favorite"),
     setOf("comment","comments","view comments","comentarios","commentaires","kommentare","comentários","reply"),
     setOf("share","send","compartir","partager","teilen","compartilhar","send to")
@@ -58,20 +58,29 @@ fun Screen.viewer(): Boolean {
 open class FeedDetector(
     override val pkg: String, override val name: String,
     private val feed: String, private val tabs: Set<String> = setOf(feed.lowercase()),
-    private val canHide: Boolean = true, private val requireSelected: Boolean = false
+    private val canHide: Boolean = true, private val requireSelected: Boolean = false,
+    private val direct: DirectViewer? = null
 ) : Detector {
     override fun inspect(screen: Screen, mode: Mode): Hit? {
         val tab = screen.navigation(tabs)
-        if (mode == Mode.HIDE && canHide && tab != null && !tab.selected) {
-            return Hit(96, "$feed navigation", Mode.HIDE, tab.box)
-        }
+        // A shared link can open over an unselected tab. Evaluate the player first.
         val selected = tab?.selected == true
-        val heading = screen.nodes.any { node ->
+        val heading = !selected && tab == null && !requireSelected && screen.nodes.any { node ->
             !node.clickable && !node.editable && node.box.cy < screen.frame.y + screen.frame.height * .16 &&
                 node.box.height in 1..(72 * screen.density).toInt() && node.labels().any { it in tabs }
         }
-        if (!selected && (!heading || requireSelected || tab != null)) return null
-        if (!screen.viewer()) return null
-        return Hit(if (selected) 98 else 89, "$feed viewer", if (mode == Mode.HIDE) Mode.EXIT else mode)
+        val confidence = when {
+            selected && screen.viewer() -> 98
+            direct?.matches(screen, tab, tabs) == true -> 96
+            heading && screen.viewer() -> 89
+            else -> null
+        }
+        if (confidence != null) {
+            return Hit(confidence, "$feed viewer", if (mode == Mode.HIDE) Mode.EXIT else mode)
+        }
+        if (mode == Mode.HIDE && canHide && tab != null && !selected) {
+            return Hit(96, "$feed navigation", Mode.HIDE, tab.box)
+        }
+        return null
     }
 }

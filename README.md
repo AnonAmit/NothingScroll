@@ -11,6 +11,10 @@ NothingScroll is an offline Android app for people who want to skip **YouTube Sh
 > [!IMPORTANT]
 > **Experimental preview.** No third-party app version has passed device validation yet. Interface changes can cause missed feeds or unintended exits. These downloads use a test certificate. If Google Play Protect blocks an installation, keep it enabled and stop.
 
+## Testing v0.1.1
+
+The [direct entry update](docs/releases/v0.1.1.md) checks YouTube Shorts opened from Home and shared Instagram and Facebook Reels even when another tab stays selected. It leaves the Home shelf and message previews usable. If a recognized viewer stays open after one automatic Back action, the service can display a shield. Use a v0.1.1 build to test these changes. The v0.1.0 downloads below predate this fix.
+
 ## Inside the app
 
 [![NothingScroll UI mockups with the Home power control, YouTube app rules, empty Analytics and Settings](docs/images/android-ui-mockups.png)](docs/SCREENS.md)

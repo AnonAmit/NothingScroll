@@ -5,6 +5,16 @@ class ActionGuard {
     private var handled: String? = null
     private var clearSince: Long? = null
     private var lastBack: Long? = null
+    enum class ExitStep { BACK, WAIT, SHIELD }
+
+    // While Back is in flight, do not flash a mask. A still-visible viewer
+    // after verification (or a rapid reopen) must not be left scrollable.
+    fun exitStep(pkg: String, now: Long, verifying: Boolean) = when {
+        verifying -> ExitStep.WAIT
+        claim(pkg, now) -> ExitStep.BACK
+        else -> ExitStep.SHIELD
+    }
+
     fun claim(pkg: String, now: Long): Boolean {
         clearSince = null
         if (handled == pkg || lastBack?.let { now - it < 1800 } == true) return false

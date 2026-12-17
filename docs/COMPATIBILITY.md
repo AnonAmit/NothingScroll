@@ -2,11 +2,11 @@
 
 No row is certified. The stock Android 10 AOSP test image included none of the eight target packages. JVM tests use synthetic element descriptions and bounds, never a captured user screen. These rules are deliberately narrow. The examples below describe what the code requires and do not assert how a vendor implements its UI.
 
-| App and package | Evidence in addition to a large scrollable viewer and action rail | Navigation mask | Verified versions |
+| App and package | Examples of viewer evidence | Navigation mask | Verified versions |
 |---|---|---|---|
-| YouTube · com.google.android.youtube | Shorts tab selected or isolated Shorts heading | Conditional | None |
-| Instagram · com.instagram.android | Reels or Réels tab or heading | Conditional | None |
-| Facebook · com.facebook.katana | Reels or Réels tab or heading | Conditional | None |
+| YouTube · com.google.android.youtube | Selected tab, Shorts player controls, or a Home shelf tap followed by viewer evidence | Conditional | None |
+| Instagram · com.instagram.android | Reels tab, heading or shared player with side controls and additional viewer cues | Conditional | None |
+| Facebook · com.facebook.katana | Reels tab, heading or shared player with side controls and additional viewer cues | Conditional | None |
 | Snapchat · com.snapchat.android | Spotlight tab or heading | Conditional | None |
 | Reddit · com.reddit.frontpage | Selected dedicated short video or clips tab. Generic Watch, post playback and ordinary videos are excluded | Dedicated tab only | None |
 | TikTok · com.zhiliaoapp.musically | Selected feed header with another recognized feed header under the same parent | No | None |
@@ -16,7 +16,7 @@ No row is certified. The stock Android 10 AOSP test image included none of the e
 
 Chrome checks HTTPS or a displayed host with an omitted scheme. Recognized paths are YouTube `/shorts/<id>` and Instagram or Facebook `/reel/<id>` or `/reels/<id>`. Hosts are exact entries in Chrome.kt. A hidden URL, alternate port, embedded web input, unrecognized host, ordinary watch URL or missing action rail fails open.
 
-The native viewer requires three separate vertically arranged action controls for reactions, comments and sharing. Only a small set of labels in English, French, German, Spanish and Portuguese is recognized. Some apps expose icons without labels, nested tab wrappers, an incomplete tree, or different controls. The conservative result is a missed block. No third-party resource name is assumed. Custom rule IDs must be verified by the person creating them.
+Native viewer detection generally requires three separate vertically arranged controls for reactions, comments and sharing. YouTube can also combine Like, Dislike and Comments with a pager and a heading or a recent shelf tap. [Direct entry tests and limits](releases/v0.1.1.md) cover the three updated detectors. Only a small set of labels in English, French, German, Spanish, Portuguese and Hindi is recognized. Some apps expose icons without labels, nested tab wrappers, an incomplete tree, or different controls. The conservative result is a missed block. No third-party resource name is assumed. Custom rule IDs must be verified by the person creating them.
 
 ## Promote a version only after testing
 

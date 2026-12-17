@@ -1,0 +1,94 @@
+package dev.nothingscroll
+
+import android.graphics.Rect
+import android.view.accessibility.AccessibilityNodeInfo
+import android.view.accessibility.AccessibilityWindowInfo
+import androidx.test.ext.junit.runners.AndroidJUnit4
+import dev.nothingscroll.core.*
+import org.junit.Assert.*
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.Robolectric
+import org.robolectric.annotation.Config
+import org.robolectric.shadow.api.Shadow
+import org.robolectric.shadows.ShadowAccessibilityNodeInfo
+import org.robolectric.shadows.ShadowAccessibilityService
+import org.robolectric.shadows.ShadowAccessibilityWindowInfo
+
+/** Exercise the Android adapter with synthetic accessible controls, without reading any other app. */
+@RunWith(AndroidJUnit4::class)
+@Config(qualifiers = "w400dp-h800dp-mdpi")
+@Suppress("DEPRECATION")
+class ViewerInspectionTest {
+    private fun node(pkg: String, box: Rect, label: String = "") =
+        AccessibilityNodeInfo.obtain().apply {
+            packageName = pkg
+            className = "android.view.View"
+            isVisibleToUser = true
+            isEnabled = true
+            setBoundsInScreen(box)
+            contentDescription = label
+        }
+
+    private fun AccessibilityNodeInfo.child(other: AccessibilityNodeInfo) {
+        Shadow.extract<ShadowAccessibilityNodeInfo>(this).addChild(other)
+    }
+
+    @Test fun readViewerWhileOmittingInactiveReplyFieldAndSkippingPrivateWindows() {
+        val controller = Robolectric.buildService(ScrollService::class.java).create()
+        try {
+            val service = controller.get()
+            val adapter = Inspector(service)
+            val access = Shadow.extract<ShadowAccessibilityService>(service)
+            val frame = Rect(0,0,400,800)
+            val window = AccessibilityWindowInfo.obtain()
+            Shadow.extract<ShadowAccessibilityWindowInfo>(window).apply {
+                setType(AccessibilityWindowInfo.TYPE_APPLICATION)
+                setBoundsInScreen(frame)
+                setActive(true)
+                setFocused(true)
+                setId(7)
+            }
+            access.setWindows(listOf(window))
+            for (pkg in listOf(Instagram.pkg, Facebook.pkg, YouTube.pkg)) {
+                val root = node(pkg, frame)
+                Shadow.extract<ShadowAccessibilityNodeInfo>(root).setAccessibilityWindowInfo(window)
+                access.setRootInActiveWindow(root)
+                root.addAction(AccessibilityNodeInfo.AccessibilityAction.ACTION_SCROLL_DOWN)
+                root.child(node(pkg, Rect(10,30,50,70),"Back").apply { isClickable = true })
+                val labels = if (pkg == YouTube.pkg) listOf("Like", "Dislike", "Comments", "Share")
+                    else listOf("Like", "Comments", "Share")
+                for ((index,label) in labels.withIndex()) {
+                    val top = 300 + 70*index
+                    val box = Rect(332,top,388,top+48)
+                    val button = node(pkg,box).apply { addAction(AccessibilityNodeInfo.AccessibilityAction.ACTION_CLICK) }
+                    button.child(node(pkg,box,label))
+                    root.child(button)
+                }
+                val reply = node(pkg,Rect(20,710,380,770),"Private input").apply {
+                    isEditable = true
+                    text = "Private value"
+                }
+                if (pkg != YouTube.pkg) root.child(reply)
+                fun read(activity: String = "") = adapter.read(setOf(pkg), activity)
+                val snapshot = requireNotNull(read())
+                assertTrue(snapshot.nodes.first().verticalPaging)
+                assertEquals(pkg != YouTube.pkg, snapshot.hasReplyField)
+                assertTrue(snapshot.nodes.none { it.editable || it.text.contains("Private") ||
+                    it.description.contains("Private") })
+                val policy = Policy(consent = true, mode = Mode.HIDE, apps = mapOf(pkg to Profile(true)))
+                assertEquals(Mode.EXIT, Engine().inspect(snapshot, policy)?.action)
+                assertNull(read("DirectMessageActivity"))
+                assertNull(adapter.read(setOf(Reddit.pkg), ""))
+                if (pkg == YouTube.pkg) root.child(reply)
+                reply.isFocused = true
+                assertNull(read())
+                reply.isFocused = false
+                reply.isPassword = true
+                assertNull(read())
+            }
+        } finally {
+            controller.destroy()
+        }
+    }
+}
