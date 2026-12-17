@@ -100,6 +100,15 @@ enum class DirectViewer {
             buttons += Button(control, bounds)
         }
 
+        // A verified card tap plus a new full-screen pager can still identify a Short
+        // if YouTube omits a count or action while the player is loading.
+        if (this@DirectViewer == SHORTS && fromShortsShelf && frame.height > frame.width &&
+            (explicitPlayer || vertical && close) && shortsCards().isEmpty()) {
+            val distinct = buttons.filter { it.kind == Control.LIKE || it.kind == Control.DISLIKE ||
+                it.kind == Control.SHARE || it.kind == Control.COMMENT }
+            if (distinct.any { a -> distinct.any { b -> a.kind != b.kind &&
+                    abs(a.box.cx - b.box.cx) < 28 * density && abs(a.box.cy - b.box.cy) > 38 * density } }) return true
+        }
         if (buttons.size < 3) return false
         // Require separate aligned controls in viewer order. Never stitch together
         // controls from several rows of posts, a toolbar, or opposite screen edges.

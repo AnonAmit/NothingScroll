@@ -13,7 +13,7 @@ data class Element(
     val box: Box, val text: String = "", val description: String = "", val id: String = "",
     val clickable: Boolean = false, val selected: Boolean = false, val scrollable: Boolean = false,
     val parent: Int = -1, val role: String = "", val editable: Boolean = false,
-    val verticalPaging: Boolean = false
+    val verticalPaging: Boolean = false, val indexInParent: Int = -1
 ) {
     fun labels() = sequenceOf(description, text).filter { it.isNotBlank() }.map { it.trim().lowercase() }
 }
@@ -24,7 +24,8 @@ data class Screen(
     val fromShortsShelf: Boolean = false, val hasReplyField: Boolean = false
 )
 
-data class Hit(val confidence: Int, val reason: String, val action: Mode, val mask: Box? = null)
+data class Hit(val confidence: Int, val reason: String, val action: Mode, val mask: Box? = null,
+               val cards: List<Box> = emptyList())
 interface Detector {
     val pkg: String
     val name: String
@@ -44,7 +45,7 @@ class Engine {
         val mode = profile.mode ?: policy.mode
         // Only a confirmed native viewer can act when a collapsed reply box is visible.
         if (screen.hasReplyField) {
-            if (screen.pkg != Instagram.pkg && screen.pkg != Facebook.pkg) return null
+            if (screen.pkg != Instagram.pkg && screen.pkg != Facebook.pkg && screen.pkg != YouTube.pkg) return null
             return registry[screen.pkg]?.inspect(screen, mode)
                 ?.takeIf { it.confidence >= threshold && it.action != Mode.HIDE }
         }

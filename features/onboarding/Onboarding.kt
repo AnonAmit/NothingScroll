@@ -24,7 +24,7 @@ fun Onboarding(ui: Ui) {
             Text("Keep the parts you use. Skip the short videos.", fontSize = 18.sp)
             Panel(Modifier.fillMaxWidth()) {
                 Text("Accessibility access", fontSize = 19.sp)
-                Caption("Android allows this service to read visible controls and text, including private information. It can press Back or cover part of the screen.")
+                Caption("Android allows this service to read visible controls and text, including private information. It can press Back, cover Shorts cards, scroll Home when you swipe a cover, or lock touches over a clip.")
                 Caption("NothingScroll inspects selected apps for short video feeds. It skips password fields and processes the screen in memory. No screen content is saved or sent. Only settings and daily counts per app stay here.")
                 Caption("Choose apps under Apps. Switch protection off on Home or revoke access in Android Settings at any time.")
             }

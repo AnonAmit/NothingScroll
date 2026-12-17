@@ -22,7 +22,8 @@ class ScrollService : AccessibilityService() {
     private val overlay by lazy { Overlay(this) }
     private var overlayEvents = false
     private var lastMaskTap = -1000L
-    private var failedWindow: Int? = null
+    private var failedOverlay: Pair<Int, Hit>? = null
+    private var homeSwipe: Job? = null
     private val guard = ActionGuard()
     private val gate = EventGate()
     private val shelf = ShortsShelf()
@@ -126,6 +127,8 @@ class ScrollService : AccessibilityService() {
             }
         } else if (event.eventType == AccessibilityEvent.TYPE_VIEW_SCROLLED) {
             shelf.forgetBounds()
+            // Never leave covers at the old positions as Home moves.
+            if (overlay.coversShelf) clearOverlay()
         }
         val key = (event.windowId.toLong() shl 32) xor event.eventType.toLong() xor
             (event.contentChangeTypes.toLong() shl 16)
@@ -163,12 +166,16 @@ class ScrollService : AccessibilityService() {
         foreground = screen.pkg
         val detected = engine.inspect(screen, policy)
         if (screen.pkg == YouTube.pkg) {
-            if (detected == null || detected.action == Mode.HIDE) shelf.observe(screen) else shelf.forgetBounds()
+            when (detected?.action) {
+                null -> shelf.observe(screen)
+                Mode.HIDE -> shelf.observe(screen, detected.cards)
+                else -> shelf.forgetBounds()
+            }
         }
         if (detected == null) {
             clearOverlay()
             guard.ordinaryScreen(SystemClock.elapsedRealtime())
-            failedWindow = null
+            failedOverlay = null
             return
         }
         if (!current(screen)) { clearOverlay(); return }
@@ -184,7 +191,7 @@ class ScrollService : AccessibilityService() {
             }
             detected.copy(action = Mode.SHIELD)
         } else detected
-        if (failedWindow == screen.windowId) return
+        if (failedOverlay == (screen.windowId to hit)) return
         if (hit.action == Mode.HIDE) guard.ordinaryScreen(SystemClock.elapsedRealtime())
         if (!overlayEvents) {
             overlayEvents = true
@@ -209,13 +216,29 @@ class ScrollService : AccessibilityService() {
                     lastMaskTap = now
                 }
             },
+            onHomeScroll = { forward ->
+                if (homeSwipe?.isActive != true && current(target)) {
+                    homeSwipe = scope.launch {
+                        val live = read() ?: return@launch
+                        if (live.pkg != YouTube.pkg || live.windowId != target.windowId ||
+                            !current(live) || engine.inspect(live, policy) != hit) return@launch
+                        if (inspector.scrollHome(live, hit.cards, forward)) {
+                            shelf.forgetBounds()
+                            clearOverlay()
+                        } else {
+                            Connection.warning.value = "Home scrolling unavailable. Swipe outside the Shorts cards."
+                        }
+                        requestScan()
+                    }
+                }
+            },
             attached = {
                 if (hit.action == Mode.SHIELD && guard.claim(target.pkg, SystemClock.elapsedRealtime())) {
                     record(target.pkg)
                 }
             },
             failed = {
-                failedWindow = target.windowId
+                failedOverlay = target.windowId to hit
                 clearOverlay()
                 Connection.warning.value = "Overlay unavailable. Controls left unchanged."
             })
@@ -278,7 +301,8 @@ class ScrollService : AccessibilityService() {
 
     private fun reset() {
         clearOverlay()
-        failedWindow = null
+        failedOverlay = null
+        homeSwipe?.cancel()
         afterTap?.cancel()
         shelf.reset()
         scan?.cancel()

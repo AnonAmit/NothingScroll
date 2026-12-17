@@ -91,4 +91,50 @@ class ViewerInspectionTest {
             controller.destroy()
         }
     }
+
+    @Test fun midPagePlainHeadingAndPartialRowReachTheEngine() {
+        val controller = Robolectric.buildService(ScrollService::class.java).create()
+        try {
+            val service = controller.get()
+            val adapter = Inspector(service)
+            val access = Shadow.extract<ShadowAccessibilityService>(service)
+            val frame = Rect(0,0,400,800)
+            val window = AccessibilityWindowInfo.obtain()
+            Shadow.extract<ShadowAccessibilityWindowInfo>(window).apply {
+                setType(AccessibilityWindowInfo.TYPE_APPLICATION)
+                setBoundsInScreen(frame)
+                setActive(true)
+                setFocused(true)
+                setId(9)
+            }
+            access.setWindows(listOf(window))
+            val root = node(YouTube.pkg,frame).apply {
+                isScrollable = true
+                addAction(AccessibilityNodeInfo.AccessibilityAction.ACTION_SCROLL_FORWARD)
+            }
+            val rootInfo = Shadow.extract<ShadowAccessibilityNodeInfo>(root)
+            rootInfo.setAccessibilityWindowInfo(window)
+            access.setRootInActiveWindow(root)
+            root.child(node(YouTube.pkg,Rect(4,190,320,220)).apply { text = "Ordinary body" })
+            root.child(node(YouTube.pkg,Rect(15,251,98,286)).apply { text = "Shorts" })
+            for (x in listOf(0,202)) {
+                root.child(node(YouTube.pkg,Rect(x,296,x+198,571)).apply { isClickable = true })
+                root.child(node(YouTube.pkg,Rect(x,574,x+198,800)).apply { isClickable = true })
+            }
+            val snapshot = requireNotNull(adapter.read(setOf(YouTube.pkg),""))
+            assertFalse(snapshot.nodes.any { it.text == "Ordinary body" })
+            assertEquals("Shorts",snapshot.nodes[2].text)
+            val policy = Policy(consent=true, mode=Mode.ONE, apps=mapOf(YouTube.pkg to Profile(true)))
+            val hit = requireNotNull(Engine().inspect(snapshot,policy))
+            assertEquals(4,hit.cards.size)
+            assertNull(hit.mask)
+            assertTrue(rootInfo.performedActions.isEmpty())
+            adapter.scrollHome(snapshot,hit.cards,true)
+            assertEquals(listOf(AccessibilityNodeInfo.ACTION_SCROLL_FORWARD),rootInfo.performedActions)
+            assertFalse(adapter.scrollHome(snapshot,hit.cards.drop(1),true))
+            assertEquals(1,rootInfo.performedActions.size)
+        } finally {
+            controller.destroy()
+        }
+    }
 }

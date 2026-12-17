@@ -67,16 +67,16 @@ class Inspector(private val service: AccessibilityService) {
             val direct = reels || pkg == YouTube.pkg
             var hasReplyField = false
             var budget = 320
-            fun visit(n: AccessibilityNodeInfo, parent: Int, depth: Int): Boolean {
+            fun visit(n: AccessibilityNodeInfo, parent: Int, depth: Int, position: Int): Boolean {
                 if (--budget < 0 || depth > 32 || n.childCount > 120) return false
                 if (!n.isVisibleToUser) return true
                 if (n.privateField() || n.packageName?.toString() != pkg) return false
                 n.getBoundsInScreen(rect)
                 if (n.isEditable) {
                     if (n.isFocused || n.isAccessibilityFocused) return false
-                    // Some full-screen Reels expose a collapsed reply box. Skip its entire
+                    // Some full-screen viewers expose a collapsed reply box. Skip its entire
                     // subtree, including value and hint. No custom rules or masks here.
-                    if (reels && !hasReplyField && rect.top >= frame.y + frame.height * .79 &&
+                    if (direct && !hasReplyField && rect.top >= frame.y + frame.height * .79 &&
                         rect.height() in 1..(88 * metrics.density).toInt()) {
                         hasReplyField = true
                         return true
@@ -98,20 +98,51 @@ class Inspector(private val service: AccessibilityService) {
                     rect.centerY() < frame.y + frame.height * .18 || id.isNotEmpty() && pkg !in registry)
                 val address = pkg == Chrome.pkg && n.isEditable &&
                     rect.centerY() < frame.y + frame.height * .18
+                // A shelf title can be a plain, non-clickable TextView halfway down Home.
+                // Retain only an exact public heading in that additional region.
+                val titleCandidate = !readLabel && pkg == YouTube.pkg && !n.isEditable &&
+                    rect.height() in 1..(80 * metrics.density).toInt() &&
+                    rect.centerY() < frame.y + frame.height * .78
+                val shelfTitle = titleCandidate &&
+                    (isShortsTitle(n.text) || isShortsTitle(n.contentDescription))
                 nodes += Element(rect.box(),
-                    if (readLabel || address) n.text?.take(160)?.toString().orEmpty() else "",
+                    if (readLabel || address) n.text?.take(160)?.toString().orEmpty()
+                    else if (shelfTitle) "Shorts" else "",
                     if (readLabel || big) n.contentDescription?.take(120)?.toString().orEmpty() else "",
                     id, clickable, n.isSelected || n.isChecked, n.isScrollable, parent, role, n.isEditable,
-                    verticalPaging = big && n.actionList.any { it.id in verticalActions })
+                    verticalPaging = big && n.actionList.any { it.id in verticalActions }, indexInParent = position)
                 for (i in 0 until n.childCount) {
                     val child = n.getChild(i) ?: return false
-                    try { if (!visit(child, index, depth + 1)) return false } finally { child.release() }
+                    try { if (!visit(child, index, depth + 1, i)) return false } finally { child.release() }
                 }
                 return true
             }
-            if (!visit(root, -1, 0)) return null
+            if (!visit(root, -1, 0, -1)) return null
             Screen(pkg, frame, metrics.density, nodes, windowId = windowId, activity = activity,
                 hasReplyField = hasReplyField)
         } finally { root.release() }
     }.getOrNull()
+
+    /** One user swipe requests one page on the verified Home list. No gesture replay. */
+    fun scrollHome(snapshot: Screen, expected: List<Box>, forward: Boolean): Boolean = runCatching {
+        if (lock.isKeyguardLocked) return false
+        val path = snapshot.homeScrollPath(expected) ?: return false
+        val action = if (forward) AccessibilityNodeInfo.ACTION_SCROLL_FORWARD
+            else AccessibilityNodeInfo.ACTION_SCROLL_BACKWARD
+        var node = service.rootInActiveWindow ?: return false
+        try {
+            for (index in path) {
+                if (node.packageName?.toString() != YouTube.pkg || node.windowId != snapshot.windowId ||
+                    node.privateField() || node.isEditable || index !in 0 until node.childCount) return false
+                val child = node.getChild(index) ?: return false
+                node.release()
+                node = child
+            }
+            val list = Rect().also(node::getBoundsInScreen).box()
+            node.windowId == snapshot.windowId && node.packageName?.toString() == YouTube.pkg &&
+                node.isVisibleToUser && node.isEnabled && node.isScrollable && !node.isEditable &&
+                !node.privateField() && expected.all { list.contains(it) } &&
+                node.actionList.any { it.id == action } && node.performAction(action)
+        } finally { node.release() }
+    }.getOrDefault(false)
 }

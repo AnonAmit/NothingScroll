@@ -18,6 +18,10 @@ Chrome checks HTTPS or a displayed host with an omitted scheme. Recognized paths
 
 Native viewer detection generally requires three separate vertically arranged controls for reactions, comments and sharing. YouTube can also combine Like, Dislike and Comments with a pager and a heading or a recent shelf tap. [Direct entry tests and limits](releases/v0.1.1.md) cover the three updated detectors. Only a small set of labels in English, French, German, Spanish, Portuguese and Hindi is recognized. Some apps expose icons without labels, nested tab wrappers, an incomplete tree, or different controls. The conservative result is a missed block. No third-party resource name is assumed. Custom rule IDs must be verified by the person creating them.
 
+## One clip and YouTube Home
+
+[One clip](releases/v0.1.2.md) uses the existing built-in viewer rules. The user can watch a detected clip while touch scrolling and player taps are locked. It cannot control app-driven autoplay. On YouTube Home a recognized Shorts title must be followed by a matching pair of portrait cards before a cover can appear. The second pair can be partly visible above navigation. This depends on accessible controls, with no screen capture or OCR.
+
 ## Promote a version only after testing
 
 Record package, version name and code, Android API, device, locale, orientation and mode. Check navigation from Home, a shared link and an already open viewer. Repeat with an ordinary post or video, private messaging, profile, search, comment input, keyboard, app switching, split screen, PiP and screen lock. Compare exact tap areas before and after masking. Confirm Back never repeats and no unrelated controls are covered. Record misses, false positives and how navigation was verified. Keep only redacted observations and synthetic regression fixtures.

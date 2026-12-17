@@ -35,6 +35,14 @@ Only YouTube keeps the bounds of paired portrait cards beneath the Shorts headin
 
 The return guard can defer action while Back is being verified. If a viewer is recognized again while another automatic Back is suppressed, the service uses Shield. One collapsed bottom reply field on Instagram or Facebook can be skipped without reading its subtree. Only a built-in viewer rule can act in that case. Password fields, active inputs, sensitive windows and recognized messaging activities remain excluded.
 
+## One clip and Home cards in v0.1.2
+
+The One clip mode is stored by name alongside the existing choices. Custom rules still allow only Auto exit and Shield. For a recognized viewer, the overlay is a non-focusable, visible touch lock with a Back button. It consumes both touch directions and ordinary taps without dispatching synthetic gestures. A swipe attempt passes through the same cooldown and foreground checks as a mask tap. Simply viewing a clip records nothing.
+
+Hide and One clip can cover separate YouTube cards alongside the navigation button. Only exact short heading labels survive the extra mid-page check. A row requires two matching clickable portrait cells below that heading. A lower row may be clipped at the navigation boundary. Each mask starts transparent and non-touchable until the layout position is verified. A scroll invalidates the old positions.
+
+A vertical swipe on a card requests one scroll of the enclosing Home list. The service checks the active window, reads a fresh tree, compares the card set and follows the current ancestor path. Only the matching scrollable list may receive the advertised scroll action. No click, replayed touch or global gesture permission is needed.
+
 ## Practical limits
 
 Back is a global action. Android offers no atomic combination of a window ownership test and navigation. Switching apps in that interval is a residual risk. A successful API return alone does not prove the feed closed. Exact mask placement, node descriptions and selection states depend on the app and device. Suppression of uncertain screens deliberately trades coverage for fewer accidental interruptions.

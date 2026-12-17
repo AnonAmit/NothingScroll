@@ -11,9 +11,9 @@ NothingScroll is an offline Android app for people who want to skip **YouTube Sh
 > [!IMPORTANT]
 > **Experimental preview.** No third-party app version has passed device validation yet. Interface changes can cause missed feeds or unintended exits. These downloads use a test certificate. If Google Play Protect blocks an installation, keep it enabled and stop.
 
-## Testing v0.1.1
+## Testing v0.1.2
 
-The [direct entry update](docs/releases/v0.1.1.md) checks YouTube Shorts opened from Home and shared Instagram and Facebook Reels even when another tab stays selected. It leaves the Home shelf and message previews usable. If a recognized viewer stays open after one automatic Back action, the service can display a shield. Use a v0.1.1 build to test these changes. The v0.1.0 downloads below predate this fix.
+Select **Apps → Configure → One clip** to watch a shared Reel or Short with touchscreen scrolling locked. A visible Back button lets you leave. The lock also intercepts player taps. It applies to any recognized viewer in the selected app. On YouTube Home, Hide and One clip cover recognized Shorts cards while leaving regular videos accessible. [Setup and device checks](docs/releases/v0.1.2.md) describe the limits. Use the v0.1.2 test build or build this source. The public v0.1.0 files linked below predate these changes.
 
 ## Inside the app
 
@@ -28,7 +28,8 @@ These phone mockups show the actual Jetpack Compose screens rendered on a clean 
 | Mode | What it does |
 | --- | --- |
 | **Auto exit** | Sends Back once after recognizing a viewer. A follow-up check must see an ordinary screen in the same app before the exit counts. |
-| **Hide** | Covers a recognized navigation button when its boundaries are clear. A direct link into a detected viewer triggers Auto exit. |
+| **One clip** | Keeps the detected clip visible with a touch lock and a Back button. Covers recognized tabs and YouTube Shorts cards. |
+| **Hide** | Covers recognized tab buttons and YouTube Shorts cards when their boundaries are clear. A direct link into a detected viewer triggers Auto exit. |
 | **Shield** | Covers the viewer with a reason and a Return button. Start here when testing a new rule. |
 
 You can set a different mode for each app, allowlist a package or require stronger evidence. Use **Settings** for weekly schedules, overnight hours, temporary pauses and optional strict mode. A Quick Settings tile lets you pause and resume. Android Settings always controls access.

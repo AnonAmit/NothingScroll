@@ -1,5 +1,13 @@
 # Validation and profiling
 
+## v0.1.2 Home and One clip
+
+All 28 core tests and 9 Robolectric API 35 checks passed. The [phone checklist](releases/v0.1.2.md) covers real-device validation. No live target app was available for this run.
+
+The new coverage includes a synthetic 578 × 1280 layout with an ordinary video and a Shorts header in the middle of the page, two complete upper cards and a lower pair clipped by the navigation bar. The tests also check overlapping controls, missing headings, stale scroll paths, shared links, the per-app action and mode persistence. A synthetic Android node tree verifies the scroll request and the exclusion of unrelated body text. Touch tests deliver upward and downward sequences to the lock, exercise its Back button, and distinguish a card tap from a request to scroll Home. The Compose test selects One clip and changes an individual override.
+
+These checks do not prove real-world overlay placement, control visibility or the timing of player detection. No user screenshot or private message is included in the fixtures.
+
 ## v0.1.1 direct entry checks
 
 See the [test checklist](releases/v0.1.1.md) for phone validation. The additional Kotlin tests cover Home shelf taps, nested action labels, inactive navigation buttons, viewers opened from a message, conflicting ordinary screens and a single Back followed by Shield. They use synthetic elements and no private messages or screenshots.

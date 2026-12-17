@@ -40,7 +40,12 @@ fun Applications(ui: Ui) {
                     Choices(listOf("Default") + Mode.entries.map { it.title }, (profile.mode?.ordinal ?: -1) + 1) { i ->
                         ui.profile(pkg) { it.copy(mode = Mode.entries.getOrNull(i - 1)) }
                     }
-                    if (pkg == Chrome.pkg || pkg == TikTok.pkg) Caption("Hide uses Auto exit here. No tab is covered.")
+                    val mode = profile.mode ?: p.mode
+                    if (mode == Mode.ONE) Caption("Play one clip. Swipes and taps on the player are locked. Use Back to leave. Applies to all detected viewers, including shared links.")
+                    if (pkg == YouTube.pkg && (mode == Mode.ONE || mode == Mode.HIDE)) {
+                        Caption("Shorts cards on Home stay covered. Swipe on a cover to scroll the Home list.")
+                    }
+                    if (mode == Mode.HIDE && (pkg == Chrome.pkg || pkg == TikTok.pkg)) Caption("Hide uses Auto exit here. No tab is covered.")
                 }
                 Toggle("Allowlist", profile.allowlisted, "Skip this app and its custom rules") { on ->
                     ui.profile(pkg) { it.copy(allowlisted = on) }

@@ -8,7 +8,7 @@ data class Rule(
         id.removePrefix("$pkg:id/").matches(Regex("[a-zA-Z][a-zA-Z0-9_]{0,95}")) &&
         listOf(text, description).any { it.isNotBlank() } &&
         listOf(text, description).all { it.length <= 80 && (it.isEmpty() || it.trim('*',' ').length >= 2 && '*' !in it.trim('*')) } &&
-        (selected || viewer) && action != Mode.HIDE && threshold in 85..score()
+        (selected || viewer) && (action == Mode.EXIT || action == Mode.SHIELD) && threshold in 85..score()
 }
 
 // Literal, case-insensitive match with optional leading and/or trailing wildcard.

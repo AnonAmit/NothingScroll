@@ -76,10 +76,18 @@ open class FeedDetector(
             else -> null
         }
         if (confidence != null) {
-            return Hit(confidence, "$feed viewer", if (mode == Mode.HIDE) Mode.EXIT else mode)
+            val action = when {
+                mode == Mode.HIDE -> Mode.EXIT
+                mode == Mode.ONE && pkg == YouTube.pkg && screen.fromShortsShelf -> Mode.EXIT
+                else -> mode
+            }
+            return Hit(confidence, "$feed viewer", action)
         }
-        if (mode == Mode.HIDE && canHide && tab != null && !selected) {
-            return Hit(96, "$feed navigation", Mode.HIDE, tab.box)
+        if ((mode == Mode.HIDE || mode == Mode.ONE) && canHide && !selected) {
+            val cards = if (pkg == YouTube.pkg) screen.shortsCards() else emptyList()
+            if (tab != null || cards.isNotEmpty()) {
+                return Hit(96, "$feed navigation", Mode.HIDE, tab?.box, cards)
+            }
         }
         return null
     }

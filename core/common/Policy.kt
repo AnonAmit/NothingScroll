@@ -4,7 +4,7 @@ import java.time.DayOfWeek
 import java.time.LocalDate
 import java.time.ZonedDateTime
 
-enum class Mode(val title: String) { EXIT("Auto exit"), HIDE("Hide"), SHIELD("Shield") }
+enum class Mode(val title: String) { EXIT("Auto exit"), HIDE("Hide"), SHIELD("Shield"), ONE("One clip") }
 enum class Palette { Dark, Light, System }
 
 data class Profile(

@@ -51,5 +51,19 @@ class PreviewTest {
         onNodeWithText("Settings").performClick()
         onNodeWithText("Default action").assertExists()
         capture("settings")
+        onNodeWithText("One clip").performScrollTo().performClick()
+        waitUntil(30000) {
+            onAllNodesWithText("Watch a clip without swiping", substring = true)
+                .fetchSemanticsNodes().isNotEmpty()
+        }
+        capture("one-clip")
+        onNodeWithText("Apps").performClick()
+        onAllNodesWithText("Configure")[0].performClick()
+        onNodeWithText("Play one clip.", substring = true).assertExists()
+        onNodeWithText("Shorts cards on Home", substring = true).assertExists()
+        onNodeWithText("Shield").performScrollTo().performClick()
+        waitUntil(30000) {
+            onAllNodesWithText("Play one clip.", substring = true).fetchSemanticsNodes().isEmpty()
+        }
     }
 }

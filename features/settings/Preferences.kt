@@ -23,7 +23,8 @@ fun Preferences(ui: Ui) {
         }
         Caption(when (p.mode) {
             Mode.EXIT -> "Press Back once when a viewer is recognized."
-            Mode.HIDE -> "Mask clearly identified tabs. Auto exit recognized feeds, including links."
+            Mode.HIDE -> "Cover recognized tabs and YouTube Home Shorts. Exit detected viewers, including links."
+            Mode.ONE -> "Watch a clip without swiping to the next. A visible lock blocks player taps and swipes. Tap Back to leave. Recognized tabs and Home Shorts stay covered."
             Mode.SHIELD -> "Show a blocking screen with a Return button."
         })
     }
