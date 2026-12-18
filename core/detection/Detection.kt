@@ -46,7 +46,8 @@ class Engine {
         val mode = profile.mode ?: policy.mode
         // Only a confirmed native viewer can act when a collapsed reply box is visible.
         if (screen.hasReplyField) {
-            if (screen.pkg != Instagram.pkg && screen.pkg != Facebook.pkg && screen.pkg != YouTube.pkg) return null
+            if (screen.pkg != Instagram.pkg && screen.pkg != Facebook.pkg && screen.pkg != YouTube.pkg &&
+                screen.pkg != Snapchat.pkg) return null
             return registry[screen.pkg]?.inspect(screen, mode)
                 ?.takeIf { it.confidence >= threshold && it.action != Mode.HIDE }
         }

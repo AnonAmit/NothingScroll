@@ -228,4 +228,102 @@ class ViewerInspectionTest {
             controller.destroy()
         }
     }
+
+    @Test fun facebookAndSnapchatExposeDifferentHeadersAndCountOnlyControls() {
+        val controller = Robolectric.buildService(ScrollService::class.java).create()
+        try {
+            val service = controller.get()
+            val access = Shadow.extract<ShadowAccessibilityService>(service)
+            val adapter = Inspector(service)
+            val frame = Rect(0,0,400,800)
+            val window = AccessibilityWindowInfo.obtain()
+            Shadow.extract<ShadowAccessibilityWindowInfo>(window).apply {
+                setType(AccessibilityWindowInfo.TYPE_APPLICATION)
+                setBoundsInScreen(frame)
+                setActive(true)
+                setFocused(true)
+                setId(18)
+            }
+            access.setWindows(listOf(window))
+            for (pkg in listOf(Facebook.pkg,Snapchat.pkg)) {
+                val snap = pkg == Snapchat.pkg
+                val root = node(pkg,frame)
+                Shadow.extract<ShadowAccessibilityNodeInfo>(root).setAccessibilityWindowInfo(window)
+                access.setRootInActiveWindow(root)
+                val names = if (snap) listOf("Snap Map","Chat","Camera","Stories","Spotlight")
+                    else listOf("Reels","Friends","Marketplace","Notifications","Menu")
+                for ((index,name) in names.withIndex()) {
+                    val x = index*80
+                    val y = if (snap) 728 else 72
+                    val button = node(pkg,Rect(x,y,x+77,y+48),name).apply {
+                        isSelected = index == if (snap) 4 else 0
+                        addAction(AccessibilityNodeInfo.AccessibilityAction.ACTION_CLICK)
+                    }
+                    root.child(button)
+                }
+                if (snap) root.child(node(pkg,Rect(142,35,258,74),"Spotlight"))
+                else root.child(node(pkg,Rect(214,706,291,741),"Follow").apply { isClickable=true })
+                val start = if (snap) 425 else 532
+                for ((i,count) in listOf("11K","234","9","88").withIndex()) {
+                    val y = start+53*i
+                    root.child(node(pkg,Rect(359,y,397,y+24)).apply { text = count })
+                }
+                root.child(node(pkg,Rect(358,301,395,329),"Private body"))
+                val value = requireNotNull(adapter.read(setOf(pkg),""))
+                assertEquals(4,value.nodes.count { it.text == "count" })
+                assertFalse(value.nodes.any { "Private" in it.description || "11K" in it.text })
+                val policy = Policy(consent=true,mode=Mode.EXIT,apps=mapOf(pkg to Profile(true)))
+                assertEquals(Mode.EXIT,Engine().inspect(value,policy)?.action)
+                CompatibilityCheck.start(pkg,10)
+                CompatibilityCheck.inspectClues(value,20)
+                val observations = requireNotNull(CompatibilityCheck.result.value).signals
+                assertTrue(CompatibilityCheck.Signal.CONTROLS in observations)
+                assertTrue((if (snap) CompatibilityCheck.Signal.SPOTLIGHT else CompatibilityCheck.Signal.REELS) in observations)
+                assertNull(adapter.read(setOf(pkg),"ChatRoomActivity"))
+            }
+        } finally {
+            CompatibilityCheck.clear()
+            controller.destroy()
+        }
+    }
+
+    @Test fun facebookMergedCarouselScrollsItsParentAndPreservesTheNextPost() {
+        val controller = Robolectric.buildService(ScrollService::class.java).create()
+        try {
+            val service = controller.get()
+            val access = Shadow.extract<ShadowAccessibilityService>(service)
+            val inspector = Inspector(service)
+            val frame = Rect(0,0,400,800)
+            val window = AccessibilityWindowInfo.obtain()
+            Shadow.extract<ShadowAccessibilityWindowInfo>(window).apply {
+                setType(AccessibilityWindowInfo.TYPE_APPLICATION)
+                setBoundsInScreen(frame)
+                setActive(true)
+                setFocused(true)
+                setId(19)
+            }
+            access.setWindows(listOf(window))
+            val pkg = Facebook.pkg
+            val root = node(pkg,frame).apply {
+                isScrollable=true
+                addAction(AccessibilityNodeInfo.AccessibilityAction.ACTION_SCROLL_FORWARD)
+            }
+            val info = Shadow.extract<ShadowAccessibilityNodeInfo>(root)
+            info.setAccessibilityWindowInfo(window)
+            access.setRootInActiveWindow(root)
+            root.child(node(pkg,Rect(12,168,95,200),"Reels").apply { isClickable=true })
+            val strip = node(pkg,Rect(0,208,400,650)).apply { isScrollable=true }
+            root.child(strip)
+            root.child(node(pkg,Rect(0,665,400,800),"Next post").apply { isClickable=true })
+            val screen = requireNotNull(inspector.read(setOf(pkg),""))
+            val policy = Policy(consent=true,mode=Mode.HIDE,apps=mapOf(pkg to Profile(true)))
+            val hit = requireNotNull(Engine().inspect(screen,policy))
+            assertEquals(listOf(Box(0,208,400,650)),hit.cards)
+            inspector.scrollHome(screen,hit.cards,true)
+            assertEquals(listOf(AccessibilityNodeInfo.ACTION_SCROLL_FORWARD),info.performedActions)
+            assertTrue(Shadow.extract<ShadowAccessibilityNodeInfo>(strip).performedActions.isEmpty())
+        } finally {
+            controller.destroy()
+        }
+    }
 }

@@ -11,11 +11,13 @@ NothingScroll is an offline Android app for people who want to skip **YouTube Sh
 > [!IMPORTANT]
 > **Experimental preview.** No third-party app version has passed device validation yet. Interface changes can cause missed feeds or unintended exits. These downloads use a test certificate. If Google Play Protect blocks an installation, keep it enabled and stop.
 
-## Testing v0.1.4
+## Testing v0.1.5
+
+The [Facebook Reels and Snapchat Spotlight guide](docs/releases/v0.1.5.md) covers wide Facebook carousels, Spotlight navigation, player recognition and the optional one-minute check.
 
 Choose **Apps → Configure → Hide** to cover recognized Shorts and Reels rows. **One clip** also lets a shared video play with touch scrolling locked. **Auto exit** acts on the player and leaves Home thumbnails visible. Try **Check detection for 1 minute** to see what the accessibility service actually recognized on your device. [Setup, device checks and limits](docs/releases/v0.1.4.md) explain each result.
 
-The public v0.1.0 downloads predate these changes. Use the v0.1.4 test build or build this source.
+The public v0.1.0 downloads predate these changes. Use the v0.1.5 test build or build this source.
 
 ## Inside the app
 

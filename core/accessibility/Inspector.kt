@@ -64,7 +64,7 @@ class Inspector(private val service: AccessibilityService) {
             if (pkg !in packages || root.windowId != windowId) return null
             val nodes = ArrayList<Element>(96)
             val reels = pkg == Instagram.pkg || pkg == Facebook.pkg
-            val direct = reels || pkg == YouTube.pkg
+            val direct = reels || pkg == YouTube.pkg || pkg == Snapchat.pkg
             var hasReplyField = false
             var budget = 480
             fun visit(n: AccessibilityNodeInfo, parent: Int, depth: Int, position: Int): Boolean {
@@ -110,9 +110,15 @@ class Inspector(private val service: AccessibilityService) {
                     rect.centerY() < frame.y + frame.height * .78
                 val shelfTitle = if (titleCandidate) sectionName(pkg,n.text) ?: sectionName(pkg,n.contentDescription)
                     else null
+                // Some players expose a count as a non-clickable sibling of the icon.
+                // Keep only its type. No numeric value or free-form caption survives.
+                val edge = !readLabel && !n.isEditable && (pkg == Snapchat.pkg || pkg == Facebook.pkg) &&
+                    rect.centerX() >= frame.x + frame.width*.76 && rect.width() in 1..(frame.width*.27).toInt() &&
+                    rect.height() in 1..(110*metrics.density).toInt() && rect.centerY() >= frame.y + frame.height*.31
+                val edgeControl = if (edge) compactAction(n.contentDescription) ?: compactAction(n.text) else null
                 nodes += Element(rect.box(),
                     if (readLabel || address) n.text?.take(160)?.toString().orEmpty()
-                    else shelfTitle.orEmpty(),
+                    else shelfTitle ?: edgeControl.orEmpty(),
                     if (readLabel || big) n.contentDescription?.take(120)?.toString().orEmpty() else "",
                     id, clickable, n.isSelected || n.isChecked, n.isScrollable, parent, role, n.isEditable,
                     verticalPaging = big && n.actionList.any { it.id in verticalActions }, indexInParent = position,

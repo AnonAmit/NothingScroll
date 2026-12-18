@@ -123,7 +123,7 @@ class ScrollService : AccessibilityService() {
         }
         val now = SystemClock.elapsedRealtime()
         if (event.eventType == AccessibilityEvent.TYPE_VIEW_CLICKED) {
-            if (pkg != YouTube.pkg && pkg != Instagram.pkg && pkg != Facebook.pkg) return
+            if (pkg != YouTube.pkg && pkg != Instagram.pkg && pkg != Facebook.pkg && pkg != Snapchat.pkg) return
             if (pkg == YouTube.pkg) {
                 val box = if (shelf.watching(event.windowId)) inspector.youtubeTap(event) else null
                 shelf.tap(event.windowId, box, now)
@@ -203,6 +203,7 @@ class ScrollService : AccessibilityService() {
     private fun evaluate(screen: Screen) {
         foreground = screen.pkg
         CompatibilityCheck.observe(screen.pkg, CompatibilityCheck.Signal.READ)
+        CompatibilityCheck.inspectClues(screen)
         val detected = engine.inspect(screen, policy)
         if (screen.pkg == YouTube.pkg) {
             val now = SystemClock.elapsedRealtime()

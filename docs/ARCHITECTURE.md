@@ -53,6 +53,12 @@ Navigation can resolve a label on an icon to its enclosing click target. The sam
 
 Viewer detection combines a column of distinct accessible controls with additional evidence such as the selected tab, vertical paging and Back, an explicit player marker, or a YouTube dislike action. Public action names can come from descriptions and semantic words in app-owned resource names. No fixed third-party resource path is required. The opt-in device check listens to these existing decisions and overlay callbacks and holds only status flags in memory.
 
+## Facebook and Snapchat in v0.1.5
+
+The Facebook detector can anchor a large portrait tile to an adjacent Reels heading, check the side tiles or independent section controls and clip partial neighbors to the viewport. A merged carousel requires its own measured horizontal list bounds and no overlapping clickable controls. Forwarding a covered swipe still requires a fresh matching frame and a scrollable ancestor.
+
+The additional Facebook and Snapchat player rules check aligned edge controls and app-specific evidence. Facebook can combine a lower column of reactions, comments, shares and saves with Reels navigation or Follow and navigation peers. Snapchat can use a centered Spotlight heading and Favorite, Comment, Repost and Send actions above the bottom bar. When only counts are exposed, both apps require additional evidence. An otherwise unread noninteractive number becomes a generic count token. The on-device check keeps only presence flags. Unrecognized layouts do not trigger a new action.
+
 ## Practical limits
 
 Back is a global action. Android offers no atomic combination of a window ownership test and navigation. Switching apps in that interval is a residual risk. A successful API return alone does not prove the feed closed. Exact mask placement, node descriptions and selection states depend on the app and device. Suppression of uncertain screens deliberately trades coverage for fewer accidental interruptions.

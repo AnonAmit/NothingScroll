@@ -41,6 +41,10 @@ internal fun Element.shortLabel(pkg: String): Boolean = labels().any {
 fun Screen.feedCards(): List<Box> {
     if (sensitive || hasReplyField || frame.height <= frame.width || density <= 0) return emptyList()
     if (pkg == YouTube.pkg) return shortsCards()
+    if (pkg == Facebook.pkg) {
+        val carousel = facebookCarousel()
+        if (carousel.isNotEmpty()) return carousel
+    }
     val names = headings(pkg)
     if (names.isEmpty()) return emptyList()
     val list = listBounds() ?: return emptyList()

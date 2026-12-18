@@ -1,5 +1,15 @@
 # Validation and profiling
 
+## v0.1.5 Facebook Reels and Snapchat Spotlight
+
+All 49 core tests passed. The new cases in `SocialPlayerTest` cover the wide Facebook carousel, clipped side cards, a single merged list, overlapping controls, duplicate Spotlight labels, nested actions and count-only controls. They exercise all four modes and check ordinary posts, chats, Stories and private screens. A regression case checks that a selected Facebook Reels tab and four numbers without another player cue cannot trigger Back.
+
+All 15 Android host tests passed on Robolectric, with no skipped tests in either suite. The two new tests pass Android accessibility nodes through the inspector and engine. One checks both players using a vertical group of counts, the presence flags in the one-minute check and the exclusion of private labels and chat windows. The other checks that a merged carousel receives a cover within its bounds and the Home list receives the swipe request. The following post remains outside the cover.
+
+An additional local check scaled the 578 × 1280 fixtures to 60 portrait configurations. It combined five widths (360, 578, 720, 1080 and 1440 pixels), four height-to-width ratios (1.78, 2.00, 2.17 and 2.22) and three logical widths (320, 360 and 412 dp). At each size, the detector matched the two players with labeled controls and with counts, rejected each after the control column was removed, covered only the three expected card rectangles and left Facebook Home alone in Auto exit.
+
+The [device checklist](releases/v0.1.5.md) covers Facebook 589.0.0.103.55 and Snapchat 14.35.1.0. These tests use synthetic layouts. Neither app was available here for live testing. Actual node exposure, Back behavior, cover positioning, latency and battery use remain unverified on those versions.
+
 ## v0.1.4 Home, Reels and direct playback
 
 The offline Gradle build completed with 42 core tests and 13 Android module host tests passing. No tests were skipped. Android lint reported zero errors and eight warnings. The build uses SDK 37 with an Android Gradle plugin tested through 36.1. Both APKs passed the manifest, signature, permission and ZIP alignment checks. The test-signed bundle passed bundletool validation.

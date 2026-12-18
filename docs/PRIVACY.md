@@ -12,7 +12,7 @@ NothingScroll does not capture screenshots, record video or audio, save messages
 
 ## Optional one-minute device check
 
-When you start a check for a protected app, NothingScroll keeps its package, a deadline and a set of yes/no results in memory. These include whether an event arrived, the app exposed a readable window, a tab, cards or player matched and a cover or navigation action succeeded. The check collects no labels, captions, account details, node trees or tap locations. It does not request additional access. Recording stops after one minute. Clear results in Apps or start another check to replace them. The service clears results on disconnection and process exit.
+When you start a check for a protected app, NothingScroll keeps its package, a deadline and a set of yes/no results in memory. These include whether an event arrived, the app exposed a readable window, a tab, cards or player matched and a cover or navigation action succeeded. For Facebook and Snapchat, a flag can also indicate that a known public heading or a vertical group of action controls was present. The check saves no actual labels, counts, captions, account details, node trees or tap locations. It does not request additional access. Recording stops after one minute. Clear results in Apps or start another check to replace them. The service clears results on disconnection and process exit.
 
 ## Local storage and control
 

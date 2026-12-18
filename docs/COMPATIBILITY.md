@@ -6,8 +6,8 @@ No row is certified. The stock Android 10 AOSP test image included none of the e
 |---|---|---|---|
 | YouTube · com.google.android.youtube | Selected tab, Shorts player controls, or a Home shelf tap followed by viewer evidence | Conditional | None |
 | Instagram · com.instagram.android | Reels tab, heading or shared player with side controls and additional viewer cues | Conditional | None |
-| Facebook · com.facebook.katana | Reels tab, heading or shared player with side controls and additional viewer cues | Conditional | None |
-| Snapchat · com.snapchat.android | Spotlight tab or heading | Conditional | None |
+| Facebook · com.facebook.katana | Wide Reels carousel or a lower column of reactions, comments, shares and saves with additional player evidence | Conditional | None |
+| Snapchat · com.snapchat.android | Spotlight heading or selected tab with an aligned group of player actions | Conditional | None |
 | Reddit · com.reddit.frontpage | Selected dedicated short video or clips tab. Generic Watch, post playback and ordinary videos are excluded | Dedicated tab only | None |
 | TikTok · com.zhiliaoapp.musically | Selected feed header with another recognized feed header under the same parent | No | None |
 | Chrome · com.android.chrome | Unfocused native address field outside WebView with a supported host and path | No | None |
@@ -21,6 +21,10 @@ Native viewer detection generally requires three separate vertically arranged co
 ## One clip and YouTube Home
 
 [One clip](releases/v0.1.2.md) uses the existing built-in viewer rules. The user can watch a detected clip while touch scrolling and player taps are locked. It cannot control app-driven autoplay. A Shorts title and a matching portrait pair can anchor a YouTube Home section. The second pair can be partly visible above navigation. [Version 0.1.3](releases/v0.1.3.md) can continue tracking previously verified pairs within the same window when the heading scrolls out of view. This depends on accessible controls, with no screen capture or OCR.
+
+## Device checks for v0.1.5
+
+A device owner reported that v0.1.4 worked for YouTube and Instagram. The same device showed readable windows without feed recognition on Facebook 589.0.0.103.55 and Snapchat 14.35.1.0. The [v0.1.5 checklist](releases/v0.1.5.md) covers those two layouts. These reports do not establish compatibility for other devices, versions or modes.
 
 ## Device checks for v0.1.4
 

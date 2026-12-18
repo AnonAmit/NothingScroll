@@ -76,7 +76,11 @@ internal fun Box.coversCard(card: Box) = x == card.x && right == card.right && c
 fun Screen.homeScrollPath(expected: List<Box>): List<Int>? {
     if (expected.isEmpty() || feedCards() != expected) return null
     val first = expected.first()
-    val index = nodes.indexOfFirst { it.clickable && it.box.contains(first) && it.box.width <= frame.width*.67 }
+    val index = nodes.indexOfFirst {
+        it.box.contains(first) && (it.clickable && it.box.width <= frame.width*.67 ||
+            pkg == Facebook.pkg && (it.scrollable && it.box == first ||
+                it.box.width <= frame.width*.79 && (it.clickable || it.shortLabel(pkg))))
+    }
     if (index < 0) return null
     var ancestor = nodes[index].parent
     while (ancestor >= 0) {

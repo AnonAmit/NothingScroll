@@ -117,8 +117,11 @@ open class FeedDetector(
     private val canHide: Boolean = true, private val requireSelected: Boolean = false,
     private val direct: DirectViewer? = null
 ) : Detector {
+    protected open fun navigationCell(screen: Screen): Element? = screen.navigation(tabs)
+    protected open fun appPlayer(screen: Screen, tab: Element?): Boolean = false
+
     override fun inspect(screen: Screen, mode: Mode): Hit? {
-        val tab = screen.navigation(tabs)
+        val tab = navigationCell(screen)
         // A shared link can open over an unselected tab. Evaluate the player first.
         val selected = tab?.selected == true
         val heading = !selected && tab == null && !requireSelected && screen.nodes.any { node ->
@@ -127,6 +130,7 @@ open class FeedDetector(
         }
         val confidence = when {
             selected && screen.viewer() -> 98
+            appPlayer(screen, tab) -> 96
             direct?.matches(screen, tab, tabs) == true -> 96
             heading && screen.viewer() -> 89
             else -> null
