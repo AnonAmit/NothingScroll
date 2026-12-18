@@ -12,6 +12,8 @@ These phone frames contain the first-run screens from [PreviewTest](../app/src/t
 | ![YouTube configuration with action choices, allowlist and high confidence switch](images/apps.png) | ![Empty seven-day history with zero estimated minutes saved](images/analytics.png) | ![Default action, temporary bypass and schedule controls](images/settings.png) |
 | Set a mode for each app. | Review measured counts and estimated time separately. | Choose a pause length or schedule. |
 
+[One clip on the Apps screen](images/one-clip.png) shows the per-app setting for playing a shared clip with touch input locked. See the [One clip guide](releases/v0.1.2.md) for details.
+
 ## Reproduce the screens
 
 Run the following from the root after [setting up the Android build](BUILD.md).

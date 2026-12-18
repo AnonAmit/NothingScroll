@@ -19,4 +19,4 @@ Provide `NS_KEYSTORE` (absolute path), `NS_KEY_ALIAS`, `NS_STORE_PASSWORD` and `
 ./gradlew :app:assembleRelease :app:bundleRelease
 ```
 
-Outputs are under `app/build/outputs/apk/release` and `app/build/outputs/bundle/release`. Without these variables the release variants are unsigned. The v0.1.0 preview builds use a local test certificate and cannot serve as publisher-signed uploads. Production signing, device validation and policy review remain release gates.
+Outputs are under `app/build/outputs/apk/release` and `app/build/outputs/bundle/release`. Without these variables the release variants are unsigned. The v0.1.5 preview builds use a local test certificate and cannot serve as publisher-signed uploads. Production signing, device validation and policy review remain release gates.

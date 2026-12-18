@@ -2,11 +2,11 @@
 
 # NothingScroll · Android Shorts and Reels blocker
 
-NothingScroll is an offline Android app for people who want to skip **YouTube Shorts** and **Instagram Reels** while keeping search, messages and regular videos available. Choose the apps and hours you want to protect. When NothingScroll recognizes a short video feed, it can press Back, cover the viewer or mask an eligible navigation button.
+NothingScroll is an offline Android app for people who want to skip **YouTube Shorts**, **Instagram and Facebook Reels** and **Snapchat Spotlight** while keeping search, messages and regular videos available. Choose the apps and hours you want to protect. When NothingScroll recognizes a short video feed, it can press Back, cover the viewer or mask an eligible navigation button.
 
 **Android 10+** · **No root** · **No internet permission** · **No ads or account**
 
-[Download v0.1.0 preview](https://github.com/AnonAmit/NothingScroll/releases/tag/v0.1.0)  ·  [Setup](docs/SETUP.md)  ·  [Compatibility](docs/COMPATIBILITY.md)  ·  [Privacy](docs/PRIVACY.md)  ·  [Build](docs/BUILD.md)
+**[Download APK ZIP][qa-zip]**  ·  [v0.1.5 preview](https://github.com/AnonAmit/NothingScroll/releases/tag/v0.1.5)  ·  [Setup](docs/SETUP.md)  ·  [Compatibility](docs/COMPATIBILITY.md)  ·  [Privacy](docs/PRIVACY.md)  ·  [Build](docs/BUILD.md)
 
 > [!IMPORTANT]
 > **Experimental preview.** No third-party app version has passed device validation yet. Interface changes can cause missed feeds or unintended exits. These downloads use a test certificate. If Google Play Protect blocks an installation, keep it enabled and stop.
@@ -17,7 +17,7 @@ The [Facebook Reels and Snapchat Spotlight guide](docs/releases/v0.1.5.md) cover
 
 Choose **Apps → Configure → Hide** to cover recognized Shorts and Reels rows. **One clip** also lets a shared video play with touch scrolling locked. **Auto exit** acts on the player and leaves Home thumbnails visible. Try **Check detection for 1 minute** to see what the accessibility service actually recognized on your device. [Setup, device checks and limits](docs/releases/v0.1.4.md) explain each result.
 
-The public v0.1.0 downloads predate these changes. Use the v0.1.5 test build or build this source.
+Try **Hide** on Facebook Home and **Auto exit** in Snapchat Spotlight. For shared videos, see the [One clip setting](docs/images/one-clip.png) and [touch lock guide](docs/releases/v0.1.2.md).
 
 ## Inside the app
 
@@ -50,7 +50,7 @@ A message mentioning “Reels” alone cannot trigger a built-in viewer rule. Th
 
 Choose **one APK** for testing. The ZIP links contain the same APKs for convenience. Extract the file before installation.
 
-| v0.1.0 file | Use |
+| v0.1.5 file | Use |
 | --- | --- |
 | [Optimized QA APK][qa] · [ZIP][qa-zip] | Smaller Android test build |
 | [Debug APK][debug] · [ZIP][debug-zip] | Debugger and development tests |
@@ -83,16 +83,16 @@ The APK appears at `app/build/outputs/apk/debug/app-debug.apk`. Use `gradlew.bat
 - [Build, signing and device tests](docs/BUILD.md)
 - [Architecture and detector design](docs/ARCHITECTURE.md) · Kotlin, Jetpack Compose, Hilt, Room and DataStore
 - [Test results and outstanding device checks](docs/QA.md)
-- [Release notes](docs/releases/v0.1.0.md) · [Report a compatibility issue](https://github.com/AnonAmit/NothingScroll/issues/new?template=compatibility.yml)
+- [Release notes](docs/releases/v0.1.5.md) · [Report a compatibility issue](https://github.com/AnonAmit/NothingScroll/issues/new?template=compatibility.yml)
 
 ---
 
 Owned and maintained by [AnonAmit](https://github.com/AnonAmit). NothingScroll is independent and has no affiliation with Nothing or the apps named here. The [Doto typeface](docs/Doto-OFL.txt) is distributed under the SIL Open Font License.
 
-[qa]: https://github.com/AnonAmit/NothingScroll/releases/download/v0.1.0/NothingScroll-release-QA.apk
-[qa-zip]: https://github.com/AnonAmit/NothingScroll/releases/download/v0.1.0/NothingScroll-APK.zip
-[debug]: https://github.com/AnonAmit/NothingScroll/releases/download/v0.1.0/NothingScroll-debug.apk
-[debug-zip]: https://github.com/AnonAmit/NothingScroll/releases/download/v0.1.0/NothingScroll-debug-APK.zip
-[source]: https://github.com/AnonAmit/NothingScroll/releases/download/v0.1.0/NothingScroll-AndroidStudio.zip
-[bundle]: https://github.com/AnonAmit/NothingScroll/releases/download/v0.1.0/NothingScroll-release-QA.aab
-[checksums]: https://github.com/AnonAmit/NothingScroll/releases/download/v0.1.0/SHA256SUMS.txt
+[qa]: https://github.com/AnonAmit/NothingScroll/releases/download/v0.1.5/NothingScroll-release-QA.apk
+[qa-zip]: https://github.com/AnonAmit/NothingScroll/releases/download/v0.1.5/NothingScroll-v0.1.5-APK.zip
+[debug]: https://github.com/AnonAmit/NothingScroll/releases/download/v0.1.5/NothingScroll-debug.apk
+[debug-zip]: https://github.com/AnonAmit/NothingScroll/releases/download/v0.1.5/NothingScroll-v0.1.5-debug-APK.zip
+[source]: https://github.com/AnonAmit/NothingScroll/releases/download/v0.1.5/NothingScroll-AndroidStudio.zip
+[bundle]: https://github.com/AnonAmit/NothingScroll/releases/download/v0.1.5/NothingScroll-release-QA.aab
+[checksums]: https://github.com/AnonAmit/NothingScroll/releases/download/v0.1.5/SHA256SUMS.txt

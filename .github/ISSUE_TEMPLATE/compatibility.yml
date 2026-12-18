@@ -36,14 +36,14 @@ body:
     id: build
     attributes:
       label: NothingScroll version and build
-      placeholder: "0.1.0 QA"
+      placeholder: "0.1.5 QA"
     validations:
       required: true
   - type: dropdown
     id: mode
     attributes:
       label: Mode
-      options: [Auto exit, Hide, Shield]
+      options: [Auto exit, Hide, Shield, One clip]
     validations:
       required: true
   - type: textarea

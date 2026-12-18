@@ -2,6 +2,8 @@
 
 ## v0.1.5 Facebook Reels and Snapchat Spotlight
 
+Both APKs passed signature, permission and alignment checks. The test-signed Android App Bundle passed bundletool validation. Android lint reported zero errors and eight warnings.
+
 All 49 core tests passed. The new cases in `SocialPlayerTest` cover the wide Facebook carousel, clipped side cards, a single merged list, overlapping controls, duplicate Spotlight labels, nested actions and count-only controls. They exercise all four modes and check ordinary posts, chats, Stories and private screens. A regression case checks that a selected Facebook Reels tab and four numbers without another player cue cannot trigger Back.
 
 All 15 Android host tests passed on Robolectric, with no skipped tests in either suite. The two new tests pass Android accessibility nodes through the inspector and engine. One checks both players using a vertical group of counts, the presence flags in the one-minute check and the exclusion of private labels and chat windows. The other checks that a merged carousel receives a cover within its bounds and the Home list receives the swipe request. The following post remains outside the cover.
