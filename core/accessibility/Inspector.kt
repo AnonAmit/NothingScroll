@@ -66,9 +66,9 @@ class Inspector(private val service: AccessibilityService) {
             val reels = pkg == Instagram.pkg || pkg == Facebook.pkg
             val direct = reels || pkg == YouTube.pkg
             var hasReplyField = false
-            var budget = 320
+            var budget = 480
             fun visit(n: AccessibilityNodeInfo, parent: Int, depth: Int, position: Int): Boolean {
-                if (--budget < 0 || depth > 32 || n.childCount > 120) return false
+                if (--budget < 0 || depth > 42 || n.childCount > 160) return false
                 if (!n.isVisibleToUser) return true
                 if (n.privateField() || n.packageName?.toString() != pkg) return false
                 n.getBoundsInScreen(rect)
@@ -94,27 +94,34 @@ class Inspector(private val service: AccessibilityService) {
                 } == true && rect.width() <= frame.width * .32 &&
                     kotlin.math.abs(rect.centerX() - frame.cx) >= frame.width * .26
                 // Never read editable content except the unfocused browser address.
-                val readLabel = !n.isEditable && (clickable || insideButton || n.isSelected || n.isHeading ||
+                val icon = rect.centerY() >= frame.bottom - frame.height * .2 &&
+                    rect.height() in 1..(88*metrics.density).toInt() && rect.width() <= frame.width * .32 &&
+                    nodes.getOrNull(parent)?.let { owner ->
+                        owner.clickable || nodes.getOrNull(owner.parent)?.clickable == true
+                    } == true
+                val readLabel = !n.isEditable && (clickable || insideButton || icon || n.isSelected || n.isHeading ||
                     rect.centerY() < frame.y + frame.height * .18 || id.isNotEmpty() && pkg !in registry)
                 val address = pkg == Chrome.pkg && n.isEditable &&
                     rect.centerY() < frame.y + frame.height * .18
                 // A shelf title can be a plain, non-clickable TextView halfway down Home.
                 // Retain only an exact public heading in that additional region.
-                val titleCandidate = !readLabel && pkg == YouTube.pkg && !n.isEditable &&
+                val titleCandidate = !readLabel && pkg in registry && !n.isEditable &&
                     rect.height() in 1..(80 * metrics.density).toInt() &&
                     rect.centerY() < frame.y + frame.height * .78
-                val shelfTitle = titleCandidate &&
-                    (isShortsTitle(n.text) || isShortsTitle(n.contentDescription))
+                val shelfTitle = if (titleCandidate) sectionName(pkg,n.text) ?: sectionName(pkg,n.contentDescription)
+                    else null
                 nodes += Element(rect.box(),
                     if (readLabel || address) n.text?.take(160)?.toString().orEmpty()
-                    else if (shelfTitle) "Shorts" else "",
+                    else shelfTitle.orEmpty(),
                     if (readLabel || big) n.contentDescription?.take(120)?.toString().orEmpty() else "",
                     id, clickable, n.isSelected || n.isChecked, n.isScrollable, parent, role, n.isEditable,
                     verticalPaging = big && n.actionList.any { it.id in verticalActions }, indexInParent = position,
                     // Temporary node identity hint only. Never hash text or descriptions.
                     nodeKey = if (pkg == YouTube.pkg && clickable) n.hashCode() else null)
                 for (i in 0 until n.childCount) {
-                    val child = n.getChild(i) ?: return false
+                    // A recycled list child may disappear between childCount and getChild.
+                    // Read only surviving nodes, preserving their original child indices.
+                    val child = n.getChild(i) ?: continue
                     try { if (!visit(child, index, depth + 1, i)) return false } finally { child.release() }
                 }
                 return true
@@ -134,14 +141,14 @@ class Inspector(private val service: AccessibilityService) {
         var node = service.rootInActiveWindow ?: return false
         try {
             for (index in path) {
-                if (node.packageName?.toString() != YouTube.pkg || node.windowId != snapshot.windowId ||
+                if (node.packageName?.toString() != snapshot.pkg || node.windowId != snapshot.windowId ||
                     node.privateField() || node.isEditable || index !in 0 until node.childCount) return false
                 val child = node.getChild(index) ?: return false
                 node.release()
                 node = child
             }
             val list = Rect().also(node::getBoundsInScreen).box()
-            node.windowId == snapshot.windowId && node.packageName?.toString() == YouTube.pkg &&
+            node.windowId == snapshot.windowId && node.packageName?.toString() == snapshot.pkg &&
                 node.isVisibleToUser && node.isEnabled && node.isScrollable && !node.isEditable &&
                 !node.privateField() && expected.all { list.contains(it) } &&
                 node.actionList.any { it.id == action } && node.performAction(action)

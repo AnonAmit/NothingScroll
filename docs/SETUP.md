@@ -15,11 +15,11 @@ Use a dedicated test device with Android 10 or newer. The v0.1.0 APKs use a test
 
 ## Actions
 
-See the [One clip setup guide](releases/v0.1.2.md) and the [v0.1.3 Home scroll test](releases/v0.1.3.md). The original v0.1.0 downloads do not have this option.
+See the [One clip setup guide](releases/v0.1.2.md) and [one-minute device check](releases/v0.1.4.md). The original v0.1.0 downloads do not have this option.
 
 - **Auto exit** issues at most one automatic Back per recognized episode. A second inspection checks for a return to an ordinary screen in the same app. Unconfirmed exits do not count.
 - **One clip** leaves a recognized viewer visible and blocks touch input with a labelled overlay. Use the overlay Back button to return. This mode applies to all recognized viewers in a selected app, including shared links. Player taps are locked too.
-- **Hide** covers a navigation cell or paired YouTube Home cards only when their geometry is unambiguous. Following a link directly to a detected feed invokes Auto exit. Only taps on a mask count, with duplicate suppression.
+- **Hide** covers a navigation cell or paired short video cards only when their geometry is unambiguous. Following a link directly to a detected feed invokes Auto exit. Only taps on a mask count, with duplicate suppression.
 - **Shield** covers the app window with the reason and a Return button. It counts a newly shown shield. A pause button is available outside strict mode. System navigation and Android settings remain available.
 - **Strict mode** delays disabling, pausing and changes to protected settings. Optional authentication uses the system prompt and screen lock. It does not control the OS or prevent uninstallation.
 

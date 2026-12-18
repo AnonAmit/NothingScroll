@@ -137,4 +137,95 @@ class ViewerInspectionTest {
             controller.destroy()
         }
     }
+
+    @Test fun reelHeadingAndNestedTabLabelAreDetectedFromAndroidNodes() {
+        val controller = Robolectric.buildService(ScrollService::class.java).create()
+        try {
+            val service = controller.get()
+            val adapter = Inspector(service)
+            val access = Shadow.extract<ShadowAccessibilityService>(service)
+            val frame = Rect(0,0,400,800)
+            val window = AccessibilityWindowInfo.obtain()
+            Shadow.extract<ShadowAccessibilityWindowInfo>(window).apply {
+                setType(AccessibilityWindowInfo.TYPE_APPLICATION)
+                setBoundsInScreen(frame)
+                setActive(true)
+                setFocused(true)
+                setId(11)
+            }
+            access.setWindows(listOf(window))
+            for (pkg in listOf(Instagram.pkg,Facebook.pkg)) {
+                val root = node(pkg,frame).apply {
+                    isScrollable = true
+                    addAction(AccessibilityNodeInfo.AccessibilityAction.ACTION_SCROLL_FORWARD)
+                }
+                val info = Shadow.extract<ShadowAccessibilityNodeInfo>(root)
+                info.setAccessibilityWindowInfo(window)
+                access.setRootInActiveWindow(root)
+                root.child(node(pkg,Rect(12,245,85,278)).apply { text = "Reels" })
+                for (x in listOf(8,180)) root.child(node(pkg,Rect(x,284,x+165,546)).apply { isClickable=true })
+                for ((i,label) in listOf("Home","Reels, tab, 2 of 3","Search").withIndex()) {
+                    val x = i * 100
+                    val cell = node(pkg,Rect(x,720,x+90,782)).apply { isClickable=true }
+                    cell.child(node(pkg,Rect(x+27,735,x+63,771),label))
+                    root.child(cell)
+                }
+                val screen = requireNotNull(adapter.read(setOf(pkg),""))
+                val policy = Policy(consent=true,mode=Mode.HIDE,apps=mapOf(pkg to Profile(true)))
+                val hit = requireNotNull(Engine().inspect(screen,policy))
+                assertEquals(Box(100,720,190,782),hit.mask)
+                assertEquals(2,hit.cards.size)
+                adapter.scrollHome(screen,hit.cards,true)
+                assertEquals(listOf(AccessibilityNodeInfo.ACTION_SCROLL_FORWARD),info.performedActions)
+                assertNull(adapter.read(setOf(pkg),"DirectMessageActivity"))
+            }
+        } finally {
+            controller.destroy()
+        }
+    }
+
+    @Test fun youtubeInspectionToServiceSendsOnlyOneBackForRepeatedPlayerFrames() {
+        val controller = Robolectric.buildService(ScrollService::class.java).create()
+        try {
+            val service = controller.get()
+            val adapter = Inspector(service)
+            val access = Shadow.extract<ShadowAccessibilityService>(service)
+            val frame = Rect(0,0,400,800)
+            val window = AccessibilityWindowInfo.obtain()
+            Shadow.extract<ShadowAccessibilityWindowInfo>(window).apply {
+                setType(AccessibilityWindowInfo.TYPE_APPLICATION)
+                setBoundsInScreen(frame)
+                setActive(true)
+                setFocused(true)
+                setId(15)
+            }
+            access.setWindows(listOf(window))
+            val root = node(YouTube.pkg,frame)
+            Shadow.extract<ShadowAccessibilityNodeInfo>(root).setAccessibilityWindowInfo(window)
+            access.setRootInActiveWindow(root)
+            root.addAction(AccessibilityNodeInfo.AccessibilityAction.ACTION_SCROLL_DOWN)
+            root.child(node(YouTube.pkg,Rect(8,16,52,60),"Back").apply { isClickable=true })
+            for ((i,label) in listOf("Like","Comments","Share").withIndex()) {
+                root.child(node(YouTube.pkg,Rect(330,292+i*84,390,352+i*84),label).apply { isClickable=true })
+            }
+            // Seed the app's own in-memory test session. No device permissions
+            // or Android settings are changed by a host test.
+            val policy = Policy(consent=true,mode=Mode.EXIT,apps=mapOf(YouTube.pkg to Profile(true)))
+            val type = ScrollService::class.java
+            type.getDeclaredField("policy").apply { isAccessible=true }.set(service,policy)
+            val session = type.getDeclaredField("session").apply { isAccessible=true }
+                .get(service) as InspectionSession
+            session.connect()
+            session.apply(policy,java.time.ZonedDateTime.now())
+            val screen = requireNotNull(adapter.read(session.targets,""))
+            val evaluate = type.getDeclaredMethod("evaluate",Screen::class.java).apply { isAccessible=true }
+            evaluate.invoke(service,screen.copy(windowId=55))
+            assertTrue(access.globalActionsPerformed.isEmpty())
+            repeat(3) { evaluate.invoke(service,screen) }
+            assertEquals(listOf(android.accessibilityservice.AccessibilityService.GLOBAL_ACTION_BACK),
+                access.globalActionsPerformed)
+        } finally {
+            controller.destroy()
+        }
+    }
 }

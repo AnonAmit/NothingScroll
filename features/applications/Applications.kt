@@ -3,6 +3,9 @@ package dev.nothingscroll
 import androidx.compose.foundation.layout.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import android.os.SystemClock
+import kotlinx.coroutines.delay
 import androidx.compose.ui.*
 import androidx.compose.ui.unit.*
 import dev.nothingscroll.core.*
@@ -41,11 +44,18 @@ fun Applications(ui: Ui) {
                         ui.profile(pkg) { it.copy(mode = Mode.entries.getOrNull(i - 1)) }
                     }
                     val mode = profile.mode ?: p.mode
-                    if (mode == Mode.ONE) Caption("Play one clip. Swipes and taps on the player are locked. Use Back to leave. Applies to all detected viewers, including shared links.")
-                    if (pkg == YouTube.pkg && (mode == Mode.ONE || mode == Mode.HIDE)) {
-                        Caption("Shorts cards on Home stay covered. Swipe on a cover to scroll the Home list.")
+                    val supportsCovers = pkg != Chrome.pkg && pkg != TikTok.pkg
+                    Caption(when (mode) {
+                        Mode.EXIT -> "Leave a recognized short video with Back. Home cards stay visible."
+                        Mode.SHIELD -> "Show a blocking screen on a recognized short video. Home cards stay visible."
+                        Mode.ONE -> "Play one clip with swipes and taps locked. Use Back to leave. A recognized YouTube Home card triggers Auto exit."
+                        Mode.HIDE -> if (supportsCovers) "Cover recognized tabs and cards. Exit detected players, including shared links."
+                            else "Uses Auto exit here. No tab is covered."
+                    })
+                    if (supportsCovers && (mode == Mode.ONE || mode == Mode.HIDE)) {
+                        Caption("Swipe on a cover to scroll the list. Some layouts expose only a tab.")
                     }
-                    if (mode == Mode.HIDE && (pkg == Chrome.pkg || pkg == TikTok.pkg)) Caption("Hide uses Auto exit here. No tab is covered.")
+                    DeviceCheck(pkg, ui.active && pkg in ui.selected)
                 }
                 Toggle("Allowlist", profile.allowlisted, "Skip this app and its custom rules") { on ->
                     ui.profile(pkg) { it.copy(allowlisted = on) }
@@ -113,4 +123,30 @@ private fun RuleEditor(ui: Ui, close: () -> Unit) {
         }) { Text("Save rule") }
         TextButton(close) { Text("Cancel") }
     }
+}
+
+@Composable
+private fun DeviceCheck(pkg: String, enabled: Boolean) {
+    val check by CompatibilityCheck.result.collectAsStateWithLifecycle()
+    val current = check?.takeIf { it.pkg == pkg }
+    if (current == null) {
+        if (enabled) {
+            OutlinedButton({ CompatibilityCheck.start(pkg) }) { Text("Check detection for 1 minute") }
+            Caption("Open this app and try a short video. Only detection results are kept in memory.")
+        }
+        return
+    }
+    var ended by remember(current.until) { mutableStateOf(SystemClock.elapsedRealtime() >= current.until) }
+    LaunchedEffect(current.until) {
+        delay((current.until - SystemClock.elapsedRealtime()).coerceAtLeast(0))
+        ended = true
+    }
+    Text(if (ended) "Detection check finished" else "Checking ${registry[pkg]?.name.orEmpty()}")
+    if (!ended) Caption("Open the selected app, scroll Home, try a short video, then return here.")
+    if (current.signals.isEmpty()) Caption(if (ended) "No events received. Check protection and Accessibility."
+        else "Waiting for an app event.")
+    else current.signals.forEach { Caption("•  ${it.title}") }
+    if (ended && CompatibilityCheck.Signal.READ in current.signals &&
+        CompatibilityCheck.Signal.VIEWER !in current.signals) Caption("No short video player recognized in this check.")
+    TextButton({ CompatibilityCheck.clear() }) { Text(if (ended) "Clear results" else "Stop and clear") }
 }

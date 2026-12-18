@@ -20,7 +20,11 @@ Native viewer detection generally requires three separate vertically arranged co
 
 ## One clip and YouTube Home
 
-[One clip](releases/v0.1.2.md) uses the existing built-in viewer rules. The user can watch a detected clip while touch scrolling and player taps are locked. It cannot control app-driven autoplay. On YouTube Home a recognized Shorts title must be followed by a matching pair of portrait cards before a cover can appear. The second pair can be partly visible above navigation. [Version 0.1.3](releases/v0.1.3.md) can continue tracking previously verified pairs within the same window when the heading scrolls out of view. This depends on accessible controls, with no screen capture or OCR.
+[One clip](releases/v0.1.2.md) uses the existing built-in viewer rules. The user can watch a detected clip while touch scrolling and player taps are locked. It cannot control app-driven autoplay. A Shorts title and a matching portrait pair can anchor a YouTube Home section. The second pair can be partly visible above navigation. [Version 0.1.3](releases/v0.1.3.md) can continue tracking previously verified pairs within the same window when the heading scrolls out of view. This depends on accessible controls, with no screen capture or OCR.
+
+## Device checks for v0.1.4
+
+The [device checklist](releases/v0.1.4.md) addresses reports on YouTube 21.49.127 and Instagram 458.0.0.58.163. A heading-free YouTube Home grid now has its own detection path. Labeled Reels rows on Instagram and Facebook are eligible for covers. A single standalone Reel, private message, unsupported layout or missing card bounds may remain visible. These are experimental rules. A screenshot does not expose the Android accessibility tree, and the reported versions remain unverified.
 
 ## Promote a version only after testing
 

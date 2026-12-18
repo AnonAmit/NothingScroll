@@ -1,0 +1,5 @@
+<resources>
+    <string name="tab_hidden">Short video tab locked</string>
+    <string name="cards_hidden">%1$s hidden</string>
+    <string name="cards_swipe">%1$s hidden. Swipe up or down to scroll the list.</string>
+</resources>

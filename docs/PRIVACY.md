@@ -10,6 +10,10 @@ The service checks foreground package and window information. When a mask or shi
 
 NothingScroll does not capture screenshots, record video or audio, save messages, passwords, page addresses, accessibility trees or screen text, or transmit them to a developer. Device authentication is handled by Android. The app does not receive biometric templates or unlock codes.
 
+## Optional one-minute device check
+
+When you start a check for a protected app, NothingScroll keeps its package, a deadline and a set of yes/no results in memory. These include whether an event arrived, the app exposed a readable window, a tab, cards or player matched and a cover or navigation action succeeded. The check collects no labels, captions, account details, node trees or tap locations. It does not request additional access. Recording stops after one minute. Clear results in Apps or start another check to replace them. The service clears results on disconnection and process exit.
+
 ## Local storage and control
 
 The app stores protection settings, app selections, user-entered rule patterns, schedules and bypass deadlines in private app storage. Use only public control labels in custom rules. It stores counts by calendar day and package. These aggregates can reveal which apps were involved on a given day. Time saved is an estimate derived from counts. There is no usage history service.

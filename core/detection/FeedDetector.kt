@@ -2,14 +2,14 @@ package dev.nothingscroll.core
 
 import kotlin.math.abs
 
-private val tabSuffix = Regex("""[, ]+(?:selected,? )?(?:tab|button)(?:,? \d+ of \d+)?$""")
+private val tabSuffix = Regex("""(?:[, ]+(?:selected|tab|button|navigation tab|\d+ (?:of|/) \d+))+$""")
 private val peerLabels = setOf("home","explore","subscriptions","you","library","profile","search",
     "create","notifications","friends","chat","inbox","shop","watch","camera","map","stories",
+    "messages","direct","direct messages","activity","account","your profile","menu","marketplace","groups",
     "inicio","suscripciones","perfil","accueil","abonnements","recherche","startseite","suche","abos",
-    "início","inscrições","explorar","buscar","profil","bibliothèque","bibliothek")
-private fun Element.tab(labels: Set<String>) = labels().any {
-    it.replace(tabSuffix, "").trim(',', ' ') in labels
-}
+    "início","inscrições","explorar","buscar","profil","bibliothèque","bibliothek","होम","खोजें","प्रोफ़ाइल")
+
+internal fun String.tabLabel() = replace(tabSuffix, "").trim(',', ' ')
 
 private fun Screen.smallTab(node: Element): Boolean = with(node.box) {
     node.clickable && frame.contains(this) && width in (24*density).toInt()..(144*density).toInt() &&
@@ -17,16 +17,72 @@ private fun Screen.smallTab(node: Element): Boolean = with(node.box) {
         (cy > frame.bottom - frame.height * .2 || cy < frame.y + frame.height * .18)
 }
 
-// Only cover a single unambiguous clickable cell with two distinct labeled siblings.
+// A label and the click action can belong to an icon and its outer cell respectively.
+internal fun Screen.controlOwner(index: Int): Int? {
+    val child = nodes[index]
+    var i = index
+    repeat(5) {
+        val n = nodes.getOrNull(i) ?: return null
+        if (!n.box.contains(child.box) || n.editable) return null
+        if (n.clickable) return i
+        if (n.parent !in 0 until i) return null
+        i = n.parent
+    }
+    return null
+}
+
+internal fun Screen.inside(node: Element, ancestor: Int): Boolean {
+    var i = node.parent
+    while (i in nodes.indices) {
+        if (i == ancestor) return true
+        val next = nodes[i].parent
+        if (next !in 0 until i) return false
+        i = next
+    }
+    return false
+}
+
+private fun Screen.behindBar(node: Element, bar: Box): Boolean {
+    if (bar.cy < frame.cy || node.box.width < frame.width * .32 || node.box.y >= bar.y ||
+        node.box.height < 96 * density) return false
+    // Recycler children can extend under a stationary bar in Android's tree.
+    return nodes.indices.any { i ->
+        val list = nodes[i]
+        list.scrollable && list.box.width >= frame.width * .8 &&
+            list.box.bottom <= bar.y + 4*density && inside(node,i)
+    }
+}
+
 fun Screen.navigation(labels: Set<String>): Element? {
-    return nodes.filter { target ->
-        if (!smallTab(target) || !target.tab(labels) || target.parent < 0) return@filter false
-        val peers = nodes.filter { it !== target && it.parent == target.parent && smallTab(it) &&
-            abs(it.box.cy - target.box.cy) <= 10 * density && it.tab(peerLabels) }
-        peers.distinctBy { it.box.cx }.size >= 2 && nodes.none {
-            it !== target && it.clickable && target.box.intersects(it.box)
-        }
-    }.singleOrNull()
+    val targets = mutableSetOf<Int>()
+    val selected = mutableSetOf<Int>()
+    val peers = mutableSetOf<Int>()
+    for ((i,n) in nodes.withIndex()) {
+        if (n.box.cy in (frame.y + frame.height*.18).toInt()..(frame.bottom - frame.height*.2).toInt()) continue
+        val label = n.labels().map { it.tabLabel() }.firstOrNull { it in labels || it in peerLabels } ?: continue
+        val owner = controlOwner(i) ?: continue
+        if (!smallTab(nodes[owner])) continue
+        if (label in labels) {
+            targets += owner
+            if (n.selected) selected += owner
+        } else peers += owner
+    }
+    val index = targets.singleOrNull() ?: return null
+    val target = nodes[index]
+    val b = target.box
+    if (target.parent < 0) return null
+    val siblings = peers.filter { i ->
+        val p = nodes[i]
+        i != index && abs(p.box.cy - b.cy) <= 10 * density && !b.intersects(p.box) &&
+            (p.parent == target.parent || b.cy > frame.bottom - frame.height * .15 &&
+                abs(p.box.height - b.height) <= 16 * density)
+    }.distinctBy { nodes[it].box.cx }
+    if (siblings.size < 2) return null
+    if (nodes.withIndex().any { (i,n) ->
+            i != index && n.clickable && b.intersects(n.box) &&
+                !(b.contains(n.box) && inside(n,index)) && !behindBar(n,b)
+        }) return null
+    return if (index in selected && !target.selected) target.copy(selected=true) else target
 }
 
 internal val actions = listOf(
@@ -84,7 +140,7 @@ open class FeedDetector(
             return Hit(confidence, "$feed viewer", action)
         }
         if ((mode == Mode.HIDE || mode == Mode.ONE) && canHide && !selected) {
-            val cards = if (pkg == YouTube.pkg) screen.shortsCards() else emptyList()
+            val cards = screen.feedCards()
             if (tab != null || cards.isNotEmpty()) {
                 return Hit(96, "$feed navigation", Mode.HIDE, tab?.box, cards)
             }

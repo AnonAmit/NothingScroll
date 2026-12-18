@@ -59,11 +59,11 @@ class PreviewTest {
         capture("one-clip")
         onNodeWithText("Apps").performClick()
         onAllNodesWithText("Configure")[0].performClick()
-        onNodeWithText("Play one clip.", substring = true).assertExists()
-        onNodeWithText("Shorts cards on Home", substring = true).assertExists()
+        onNodeWithText("Play one clip with swipes", substring = true).assertExists()
+        onNodeWithText("Swipe on a cover to scroll the list", substring = true).assertExists()
         onNodeWithText("Shield").performScrollTo().performClick()
         waitUntil(30000) {
-            onAllNodesWithText("Play one clip.", substring = true).fetchSemanticsNodes().isEmpty()
+            onAllNodesWithText("Play one clip with swipes", substring = true).fetchSemanticsNodes().isEmpty()
         }
     }
 }

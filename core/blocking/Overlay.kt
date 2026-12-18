@@ -16,6 +16,8 @@ class Overlay(private val service: AccessibilityService) {
     private data class Key(val pkg: String, val id: Int, val frame: Box, val hit: Hit)
     private var key: Key? = null
     private var onFailure: (() -> Unit)? = null
+    val hasCards get() = key?.hit?.cards?.isNotEmpty() == true
+    fun belongsTo(pkg: String, window: Int) = key?.let { it.id == window && it.pkg == pkg } == true
 
     private fun discard(surface: Surface) {
         if (!views.remove(surface)) return
@@ -69,18 +71,20 @@ class Overlay(private val service: AccessibilityService) {
         when (hit.action) {
             Mode.HIDE -> {
                 hit.mask?.let { box ->
-                    place(box, unused.firstOrNull { it.view !is ShelfCover && it.box == box }) {
-                        View(service).apply {
-                            setBackgroundColor(Color.BLACK)
-                            contentDescription = "Short video tab hidden"
-                            setOnClickListener { onTap() }
-                        }
+                    place(box, unused.firstOrNull { it.view !is ShelfCover }) {
+                        TabCover(service, onTap)
                     }
                 }
                 for (box in hit.cards) {
                     val existing = unused.filter { it.view is ShelfCover && it.box.x == box.x }
                         .minByOrNull { kotlin.math.abs(it.box.cy - box.cy) }
-                    place(box, existing) { ShelfCover(service, onTap, onHomeScroll) }
+                    place(box, existing) {
+                        ShelfCover(service, onTap, onHomeScroll).apply {
+                            val name = hit.reason.removeSuffix(" navigation")
+                            text = service.getString(R.string.cards_hidden, name)
+                            contentDescription = service.getString(R.string.cards_swipe, name)
+                        }
+                    }
                 }
             }
             Mode.ONE -> place(screen.frame) { ClipLock(service, onBack, onTap) }

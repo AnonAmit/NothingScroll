@@ -18,7 +18,7 @@ fun Screen.shortsCards(): List<Box> {
     val heading = nodes.filter { node ->
         node.box.height in 1..(80 * density).toInt() && node.box.cy < frame.y + .78 * frame.height &&
             (isShortsTitle(node.text) || isShortsTitle(node.description))
-    }.map { it.box }.distinct().singleOrNull() ?: return emptyList()
+    }.map { it.box }.distinct().singleOrNull() ?: return homeGrid()
 
     val nav = navigation(setOf("shorts", "शॉर्ट्स"))
     // Off-screen cards can overlap the bottom bar in the node tree. In that case
@@ -57,7 +57,7 @@ fun Screen.shortsCards(): List<Box> {
         result += visible
         top = maxOf(left.bottom,right.bottom)
     }
-    return result
+    return result.ifEmpty { homeGrid() }
 }
 
 // Ignore controls entirely inside the card, but never cover adjacent controls or navigation.
@@ -74,9 +74,9 @@ internal fun Box.coversCard(card: Box) = x == card.x && right == card.right && c
 
 /** Resolve only the scrollable Home ancestor containing this exact set of cards. */
 fun Screen.homeScrollPath(expected: List<Box>): List<Int>? {
-    if (expected.isEmpty() || shortsCards() != expected) return null
+    if (expected.isEmpty() || feedCards() != expected) return null
     val first = expected.first()
-    val index = nodes.indexOfFirst { it.clickable && it.box.coversCard(first) }
+    val index = nodes.indexOfFirst { it.clickable && it.box.contains(first) && it.box.width <= frame.width*.67 }
     if (index < 0) return null
     var ancestor = nodes[index].parent
     while (ancestor >= 0) {
@@ -97,4 +97,71 @@ fun Screen.homeScrollPath(expected: List<Box>): List<Int>? {
         ancestor = item.parent
     }
     return null
+}
+
+/**
+ * Some YouTube Home variants start with the grid, even on the first scan.
+ * Require an edge-to-edge pair of columns, a Home context and either explicit
+ * card types or a second row plus a tightly adjacent ordinary video or menus.
+ */
+private fun Screen.homeGrid(): List<Box> {
+    val list = listBounds() ?: return emptyList()
+    val bar = navigation(setOf("shorts","शॉर्ट्स"))
+    if (bar?.selected == true) return emptyList()
+    val home = nodes.any { n ->
+        n.selected && n.labels().any { it.tabLabel() in setOf("home","होम","inicio","accueil","startseite") }
+    }
+    val chips = nodes.filter { n ->
+        n.clickable && n.box.cy < frame.y + frame.height * .20 && n.box.height <= 64*density &&
+            n.labels().any { it in setOf("home","subs","music","live","podcasts","all","gaming","news") }
+    }.distinctBy { it.box.cx }.size >= 3
+    val bottom = minOf(frame.bottom,list.bottom,bar?.box?.y ?: frame.bottom)
+    val top = maxOf(list.y,frame.y)
+    val slack = 7*density
+    val candidates = nodes.filter { n ->
+        val b = n.box
+        n.clickable && !n.editable && b.x >= frame.x && b.right <= frame.right &&
+            b.width >= frame.width*.445 && b.width <= frame.width*.505 &&
+            b.height <= b.width*2.18 && b.y < bottom && b.bottom > top
+    }.distinctBy { it.box }
+    fun pair(y: Int, clipped: Boolean): List<Element> {
+        val cells = candidates.filter {
+            val b = it.box
+            abs(y-b.y) <= slack && (b.height >= b.width*1.28 ||
+                clipped && b.bottom >= bottom-slack && b.height >= b.width*.55)
+        }.sortedBy { it.box.x }
+        if (cells.size != 2) return emptyList()
+        val a = cells[0].box
+        val b = cells[1].box
+        return cells.takeIf {
+            a.x - frame.x <= slack && frame.right-b.right <= slack && b.x-a.right in 0..(12*density).toInt() &&
+                abs(a.width-b.width) <= slack && abs(a.bottom-b.bottom) <= slack
+        }.orEmpty()
+    }
+    for (seed in candidates) {
+        val first = pair(seed.box.y,false)
+        if (first.isEmpty()) continue
+        val a = first.first().box
+        val nextY = candidates.map { it.box.y }.filter { it >= a.bottom }.minOrNull()
+        val second = if (nextY != null && nextY-a.bottom <= 12*density) pair(nextY,true) else emptyList()
+        val explicit = first.all { it.shortLabel(pkg) }
+        if (!explicit) {
+            if (second.isEmpty() || !(home || chips && bar != null)) continue
+            val previousVideo = nodes.any {
+                it.clickable && it.box.width >= frame.width*.86 && it.box.height >= 92*density &&
+                    a.y - it.box.bottom in 0..(38*density).toInt()
+            }
+            val menus = first.all { cell -> nodes.any { n ->
+                n.clickable && cell.box.contains(n.box) && n.box.width <= 72*density &&
+                    n.box.cy - cell.box.y <= 65*density && n.box.cx > cell.box.cx &&
+                    n.labels().any { it.substringBefore(',') in setOf("more","more options","options","action menu") }
+            } }
+            if (!previousVideo && !menus && !(chips && home && bar != null)) continue
+        }
+        val raw = (first + second).map { it.box }
+        val visible = raw.map { it.copy(y=maxOf(top,it.y),bottom=minOf(bottom,it.bottom)) }
+        if (visible.any { it.height < 24*density } || !safePair(raw,visible)) continue
+        return visible
+    }
+    return emptyList()
 }

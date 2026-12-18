@@ -24,9 +24,9 @@ class ShelfWindowTest {
             val tab = Box(100,720,180,780)
             var failure = false
             var swipedAt = 0
-            fun show(y: Int) {
+            fun show(y: Int, nav: Box = tab) {
                 val cards = if (y < 0) emptyList() else listOf(Box(0,y,195,y+285),Box(200,y,395,y+285))
-                overlay.show(page, Hit(96,"Shorts navigation",Mode.HIDE,tab,cards),
+                overlay.show(page, Hit(96,"Shorts navigation",Mode.HIDE,nav,cards),
                     Policy(), {}, {}, {}, { swipedAt = y }, {}, { failure = true })
             }
             show(300)
@@ -41,8 +41,11 @@ class ShelfWindowTest {
             for (cover in covers) assertEquals(110,(cover.layoutParams as WindowManager.LayoutParams).y)
             covers.first().scroll(true)
             assertEquals(110,swipedAt)
-            show(-1)
+            val originalTab = first.filterIsInstance<TabCover>().single()
+            show(-1, Box(100,728,180,788))
             assertEquals(first.filterNot { it is ShelfCover },manager.views)
+            assertSame(originalTab, manager.views.single())
+            assertEquals(728, (originalTab.layoutParams as WindowManager.LayoutParams).y)
             overlay.remove()
             assertTrue(manager.views.isEmpty())
         } finally {

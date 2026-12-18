@@ -24,6 +24,8 @@ class ScrollService : AccessibilityService() {
     private var lastMaskTap = -1000L
     private var failedOverlay: Pair<Int, Hit>? = null
     private var homeSwipe: Job? = null
+    private var retryOverlay: Job? = null
+    private var retried = false
     private val guard = ActionGuard()
     private val gate = EventGate()
     private val shelf = ShortsShelf()
@@ -108,12 +110,15 @@ class ScrollService : AccessibilityService() {
             }
             return
         }
+        CompatibilityCheck.observe(pkg, CompatibilityCheck.Signal.EVENT)
         if (pkg != foreground) {
             reset()
+            guard.leaveApp()
             foreground = pkg
         }
         if (event.eventType == AccessibilityEvent.TYPE_WINDOW_STATE_CHANGED) {
-            if (overlayEvents && activity != event.className?.toString()) clearOverlay()
+            // A pane announcement can change className without changing the window.
+            if (overlayEvents && !overlay.belongsTo(pkg,event.windowId)) clearOverlay()
             activity = event.className?.toString().orEmpty()
         }
         val now = SystemClock.elapsedRealtime()
@@ -129,12 +134,11 @@ class ScrollService : AccessibilityService() {
                 delay(650)
                 requestScan()
             }
-            if (pkg == YouTube.pkg && shelf.recentlyTapped(now)) {
-                refreshShelf()
-                return
-            }
-        } else if (event.eventType == AccessibilityEvent.TYPE_VIEW_SCROLLED && pkg == YouTube.pkg &&
-            shelf.scroll(event.windowId, event.scrollDeltaY, now)) {
+            refreshShelf()
+            return
+        } else if (event.eventType == AccessibilityEvent.TYPE_VIEW_SCROLLED &&
+            ((pkg == YouTube.pkg && shelf.scroll(event.windowId, event.scrollDeltaY, now)) ||
+                (overlayEvents && overlay.hasCards && overlay.belongsTo(pkg,event.windowId)))) {
             // A duplicate can still be the last scroll event. Keep the current
             // windows until we have fresh bounds, and always check the final frame.
             refreshShelf()
@@ -142,7 +146,8 @@ class ScrollService : AccessibilityService() {
         }
         val key = (event.windowId.toLong() shl 32) xor event.eventType.toLong() xor
             (event.contentChangeTypes.toLong() shl 16)
-        if (gate.accept(key, SystemClock.elapsedRealtime())) requestScan()
+        if (gate.accept(key, now)) requestScan(fast = event.eventType == AccessibilityEvent.TYPE_WINDOW_STATE_CHANGED ||
+            event.eventType == AccessibilityEvent.TYPE_VIEW_SELECTED)
     }
 
     private fun refreshShelf() {
@@ -180,6 +185,7 @@ class ScrollService : AccessibilityService() {
                 val snapshot = read()
                 if (snapshot != null) evaluate(snapshot) else {
                     // Unknown, private and unfocused windows never retain overlays.
+                    CompatibilityCheck.observe(foreground, CompatibilityCheck.Signal.UNAVAILABLE)
                     shelf.missing(SystemClock.elapsedRealtime())
                     clearOverlay()
                 }
@@ -196,6 +202,7 @@ class ScrollService : AccessibilityService() {
 
     private fun evaluate(screen: Screen) {
         foreground = screen.pkg
+        CompatibilityCheck.observe(screen.pkg, CompatibilityCheck.Signal.READ)
         val detected = engine.inspect(screen, policy)
         if (screen.pkg == YouTube.pkg) {
             val now = SystemClock.elapsedRealtime()
@@ -212,6 +219,9 @@ class ScrollService : AccessibilityService() {
             return
         }
         if (!current(screen)) { clearOverlay(); return }
+        if (detected.mask != null) CompatibilityCheck.observe(screen.pkg, CompatibilityCheck.Signal.TAB)
+        if (detected.cards.isNotEmpty()) CompatibilityCheck.observe(screen.pkg, CompatibilityCheck.Signal.CARDS)
+        if (detected.action != Mode.HIDE) CompatibilityCheck.observe(screen.pkg, CompatibilityCheck.Signal.VIEWER)
         val hit = if (detected.action == Mode.EXIT) {
             when (guard.exitStep(screen.pkg, SystemClock.elapsedRealtime(), verify?.isActive == true)) {
                 ActionGuard.ExitStep.WAIT -> if (!screen.fromShortsShelf) return
@@ -225,6 +235,11 @@ class ScrollService : AccessibilityService() {
             detected.copy(action = Mode.SHIELD)
         } else detected
         if (failedOverlay == (screen.windowId to hit)) return
+        if (failedOverlay != null) {
+            retryOverlay?.cancel()
+            failedOverlay = null
+            retried = false
+        }
         if (hit.action == Mode.HIDE) guard.ordinaryScreen(SystemClock.elapsedRealtime())
         if (!overlayEvents) {
             overlayEvents = true
@@ -253,27 +268,46 @@ class ScrollService : AccessibilityService() {
                 if (homeSwipe?.isActive != true && current(target)) {
                     homeSwipe = scope.launch {
                         val live = read() ?: return@launch
-                        if (live.pkg != YouTube.pkg || live.windowId != target.windowId ||
-                            !current(live) || engine.inspect(live, policy) != hit) return@launch
+                        if (live.pkg != target.pkg || live.windowId != target.windowId ||
+                            !current(live) || engine.inspect(live, policy) != hit) {
+                            requestScan(fast = true)
+                            return@launch
+                        }
                         if (inspector.scrollHome(live, hit.cards, forward)) {
-                            shelf.scroll(live.windowId, 0, SystemClock.elapsedRealtime())
+                            if (live.pkg == YouTube.pkg) shelf.scroll(live.windowId, 0, SystemClock.elapsedRealtime())
                             refreshShelf()
                         } else {
-                            Connection.warning.value = "Home scrolling unavailable. Swipe outside the Shorts cards."
+                            Connection.warning.value = "Home scrolling unavailable. Swipe outside the covered cards."
                             requestScan()
                         }
                     }
                 }
             },
             attached = {
+                CompatibilityCheck.observe(target.pkg, when (hit.action) {
+                    Mode.ONE -> CompatibilityCheck.Signal.LOCK
+                    Mode.SHIELD -> CompatibilityCheck.Signal.SHIELD
+                    else -> CompatibilityCheck.Signal.MASK
+                })
                 if (hit.action == Mode.SHIELD && guard.claim(target.pkg, SystemClock.elapsedRealtime())) {
                     record(target.pkg)
                 }
             },
             failed = {
+                CompatibilityCheck.observe(target.pkg, CompatibilityCheck.Signal.FAILED)
                 failedOverlay = target.windowId to hit
                 clearOverlay()
-                Connection.warning.value = "Overlay unavailable. Controls left unchanged."
+                if (!retried) {
+                    retried = true
+                    retryOverlay?.cancel()
+                    retryOverlay = scope.launch {
+                        delay(200)
+                        if (failedOverlay == (target.windowId to hit)) {
+                            failedOverlay = null
+                            requestScan(fast = true)
+                        }
+                    }
+                } else Connection.warning.value = "Overlay unavailable. Controls left unchanged."
             })
     }
 
@@ -293,12 +327,14 @@ class ScrollService : AccessibilityService() {
             Connection.warning.value = "Android declined Back. Navigate manually."
             return false
         }
+        CompatibilityCheck.observe(pkg, CompatibilityCheck.Signal.BACK)
         verify?.cancel()
         verify = scope.launch {
             delay(500)
             val after = read()
             if (after != null && after.pkg == pkg &&
                 engine.inspect(after, policy)?.action.let { it == null || it == Mode.HIDE }) {
+                CompatibilityCheck.observe(pkg, CompatibilityCheck.Signal.RETURNED)
                 shelf.returned()
                 if (after.pkg == YouTube.pkg && current(after)) evaluate(after)
                 guard.ordinaryScreen(SystemClock.elapsedRealtime())
@@ -337,6 +373,8 @@ class ScrollService : AccessibilityService() {
         clearOverlay()
         failedOverlay = null
         homeSwipe?.cancel()
+        retryOverlay?.cancel()
+        retried = false
         afterTap?.cancel()
         settle?.cancel()
         waiting = false
@@ -363,6 +401,7 @@ class ScrollService : AccessibilityService() {
         deadline?.cancel()
         watch?.cancel()
         session.disconnect()
+        CompatibilityCheck.clear()
         if (receiverRegistered) unregisterReceiver(clock)
         receiverRegistered = false
         Connection.connected.value = false

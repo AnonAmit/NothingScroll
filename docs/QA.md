@@ -1,5 +1,13 @@
 # Validation and profiling
 
+## v0.1.4 Home, Reels and direct playback
+
+The offline Gradle build completed with 42 core tests and 13 Android module host tests passing. No tests were skipped. Android lint reported zero errors and eight warnings. The build uses SDK 37 with an Android Gradle plugin tested through 36.1. Both APKs passed the manifest, signature, permission and ZIP alignment checks. The test-signed bundle passed bundletool validation.
+
+The new core fixtures exercise the reported heading-free YouTube layout at 578 × 1280, raw card bounds extending behind a fixed bar, nested navigation labels, labeled Reels rows, a vertical viewer with Home still selected, app-owned action metadata and negative cases. The Android host suite checks the detection timer, tab window movement, Reels section labels passed through the Android adapter and a real service decision using Robolectric's accessibility service. Three successive synthetic player frames produced one recorded Back request. A different window ID produced none. This checks the app's decisions and API calls. It cannot establish that another app accepts Back, that an OEM compositor positions an overlay correctly or that a particular viewer exposes the required metadata.
+
+No live YouTube, Instagram or Facebook app was available for this build. The Android 10 measurements below are historical. Use the [one-minute detection check and reproduction steps](releases/v0.1.4.md) before reporting device compatibility.
+
 ## v0.1.3 YouTube Home scroll and immediate tap
 
 All 36 core tests passed. Eight cover this change. The synthetic 578 × 1280 Home fixture starts with a heading and four portrait cards. A sweep checks actual mask rectangles against the visible area of each card across 234 positions in both directions. Separate checks cover a disappearing heading, a sticky toolbar, a partly visible row, a reverse swipe and the reappearance of the heading-free layout after Back.

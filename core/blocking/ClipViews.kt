@@ -3,6 +3,9 @@ package dev.nothingscroll
 import android.annotation.SuppressLint
 import android.content.Context
 import android.graphics.Color
+import android.graphics.Canvas
+import android.graphics.Paint
+import android.view.View
 import android.graphics.drawable.GradientDrawable
 import android.view.Gravity
 import android.view.MotionEvent
@@ -79,14 +82,14 @@ internal class ShelfCover(context: Context, onTap: () -> Unit, var scroll: (Bool
     private var moved = false
 
     init {
-        text = "Shorts hidden"
-        contentDescription = "Shorts hidden. Swipe up or down to scroll Home."
         gravity = Gravity.CENTER
         textSize = 13f
         setTextColor(0xffababab.toInt())
         setBackgroundColor(0xff121212.toInt())
         setOnClickListener { onTap() }
     }
+
+    override fun performClick(): Boolean = super.performClick()
 
     override fun onTouchEvent(event: MotionEvent): Boolean {
         when (event.actionMasked) {
@@ -109,5 +112,34 @@ internal class ShelfCover(context: Context, onTap: () -> Unit, var scroll: (Bool
             MotionEvent.ACTION_CANCEL, MotionEvent.ACTION_POINTER_DOWN -> tracking = false
         }
         return true
+    }
+}
+
+/** A quiet lock glyph distinguishes a protected cell from a broken black tab. */
+@SuppressLint("ViewConstructor")
+internal class TabCover(context: Context, onTap: () -> Unit) : View(context) {
+    private val ink = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+        color = 0xffababab.toInt()
+        style = Paint.Style.STROKE
+        strokeWidth = 1.7f
+        strokeCap = Paint.Cap.ROUND
+    }
+    init {
+        setBackgroundColor(0xff101010.toInt())
+        contentDescription = context.getString(R.string.tab_hidden)
+        setOnClickListener { onTap() }
+    }
+    override fun onDraw(canvas: Canvas) {
+        super.onDraw(canvas)
+        val scale = minOf(resources.displayMetrics.density, minOf(width,height)/28f)
+        canvas.save()
+        canvas.translate(width/2f,height/2f)
+        canvas.scale(scale,scale)
+        canvas.drawRoundRect(-7f,-2f,7f,9f,2f,2f,ink)
+        canvas.drawArc(-4f,-10f,4f,0f,180f,180f,false,ink)
+        canvas.drawLine(-4f,-5f,-4f,-2f,ink)
+        canvas.drawLine(4f,-5f,4f,-2f,ink)
+        canvas.drawLine(0f,2.5f,0f,4.5f,ink)
+        canvas.restore()
     }
 }
